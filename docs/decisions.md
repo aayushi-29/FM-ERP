@@ -18,7 +18,7 @@ rather than drawn from the baseline.
 | 5 | Payment milestones | Contract-specific, configurable — not a fixed split | **Superseded 28 Oct 2026 on the "Changed - Working Logic" branch — see note below** |
 | 6 | Invoicing & GST/tax | Configurable invoice numbering; tax rules follow the accountant, never hard-coded | **Accepted — needs accountant sign-off** |
 | 7 | Inventory/lot tracking in MVP | Deferred to Phase 2, per baseline §3 — supplier/material *records* only in MVP, no stock ledger | **Superseded 29 Oct 2026 on the "Changed - Working Logic" branch — see note below** |
-| 8 | Hosting & file storage | Keep Next.js/Prisma/PostgreSQL; private object storage, no public file URLs; provider TBD | Accepted |
+| 8 | Hosting & file storage | Keep Next.js/Prisma/PostgreSQL; private object storage, no public file URLs; provider TBD | **Resolved 11 Dec 2026 — see note below** |
 | 9 | Backup / RPO-RTO / offboarding | Starting targets: RPO ≤ 24h, RTO ≤ 8h (revisit once host is picked); immediate access revocation on offboarding | Accepted |
 | 10 | WhatsApp / external accounting / client-facing AI | All deferred from MVP until a confirmed need exists | Accepted |
 | 11 | Brand colour tokens | Logo-derived palette — maroon `#4A2317`, gold `#C98A1F`, terracotta `#A8441F`, cream `#FBF5E9`, ink `#2B1810` | Decided |
@@ -266,3 +266,33 @@ behavior documented in the two notes above it — additive only.
   changed; the admin-facing (non-Client) branch of `app/projects/[id]/page.tsx`
   was intentionally left as-is, since the spec named only these two client-facing
   spots.
+
+## Decision #8 resolved — file storage (11 Dec 2026)
+
+Photos/documents uploaded in production (deployed on Vercel) weren't persisting.
+Root cause: `lib/storage/local.ts` writes to local disk, which Vercel's serverless
+runtime does not durably persist across redeploys/instances — it was always
+labelled "dev/sandbox-only" in its own comments, and Decision #8's object-storage
+provider was never actually picked.
+
+Confirmed with the user: no budget for a paid storage product (Vercel Blob, S3,
+etc.) for what is a modest volume of documents/photos (COAs, trial photos,
+formulation attachments) — not a media-heavy consumer app. Resolution:
+
+- **New `StoredFile` model** (`prisma/schema.prisma`) holds file bytes directly
+  in the same Postgres database the app already runs on — `key` (the existing
+  `storageKey` every `DocumentVersion`/`RawMaterialAttachment` row already
+  carries), `data Bytes`, `createdAt`. Purely additive migration
+  (`20261211113000_stored_file`), no existing table touched.
+- **New `lib/storage/db.ts`** implements the existing `FileStorage` interface
+  (`save`/`read`) against that table. No API route changed — every upload/
+  download route already only called `storage.save()`/`storage.read()` from
+  `lib/storage/index.ts`, exactly so a driver swap would be a one-file change.
+- **`lib/storage/index.ts`** now defaults to `dbFileStorage` everywhere.
+  `FILE_STORAGE_DRIVER=local` is kept as an explicit, never-automatic opt-out
+  for local development only.
+- **Trade-off, stated plainly**: storing bytes in Postgres is heavier per-file
+  than purpose-built object storage, and every upload/download now also counts
+  against Postgres storage/bandwidth. Right call for this app's current volume
+  and zero-budget constraint; revisit (swap `lib/storage/index.ts` to a new
+  driver, same interface) if usage ever outgrows it.

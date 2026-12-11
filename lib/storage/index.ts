@@ -17,12 +17,16 @@ export interface FileStorage {
 }
 
 import { localFileStorage } from "./local";
+import { dbFileStorage } from "./db";
 
-// FILE_STORAGE_DRIVER selects the implementation. Only "local" exists
-// today (this sandbox/dev machine's disk) — it is NOT suitable for a real
-// deployment (not durable across redeploys, not shared across instances,
-// no encryption-at-rest guarantee beyond the host disk's own). Decision
-// #8's chosen provider (S3-compatible, most likely) plugs in here as a
-// second implementation of the same three-function interface; nothing
-// else in the app needs to change.
-export const storage: FileStorage = localFileStorage;
+// Decision #8, resolved: rather than pay for a separate object-storage
+// product, file bytes are stored in the same Postgres database the app
+// already runs on (lib/storage/db.ts) — zero additional cost, and
+// durable across Vercel redeploys/instances, unlike local disk. That is
+// the default everywhere. FILE_STORAGE_DRIVER=local is kept only as an
+// explicit opt-out for someone who wants files on their own machine's
+// disk during local development; it is never selected automatically,
+// specifically so a dev machine with this env var unset doesn't produce
+// files that silently don't exist once deployed.
+export const storage: FileStorage =
+  process.env.FILE_STORAGE_DRIVER === "local" ? localFileStorage : dbFileStorage;
