@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { BACKGROUND_REQUEST_HEADER } from "@/lib/auth/idle";
 
 // Polls rather than pushes — there's no websocket/SSE infra in this app, so
 // a 30s interval is the simple, honest way to keep the unread count fresh
@@ -18,7 +19,11 @@ export function NotificationBell() {
 
   async function load() {
     try {
-      const res = await fetch("/api/notifications");
+      // Marked as background so this poll never keeps an idle user signed
+      // in (lib/auth/idle.ts).
+      const res = await fetch("/api/notifications", {
+        headers: { [BACKGROUND_REQUEST_HEADER]: "1" },
+      });
       if (!res.ok) return;
       const data = await res.json();
       setUnreadCount(data.unreadCount ?? 0);

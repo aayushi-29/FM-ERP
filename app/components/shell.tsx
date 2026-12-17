@@ -7,6 +7,8 @@ import { NavLinks } from "./nav-links";
 import { Footer } from "./footer";
 import { PolicyGate } from "./policy-gate";
 import { CURRENT_POLICY_VERSION } from "@/lib/legal/policy";
+import { IdleLogout } from "./idle-logout";
+import { getIdleTimeoutMs } from "@/lib/auth/idle";
 
 const ROLE_LABEL: Record<SessionUser["role"], string> = {
   ADMIN: "Admin",
@@ -76,6 +78,8 @@ export function Shell({ user, children }: { user: SessionUser; children: ReactNo
       </header>
       <main className="fm-shell-main">{needsPolicyAcceptance ? <PolicyGate /> : children}</main>
       <Footer />
+      {/* 17 Dec 2026: idle sign-out, see lib/auth/idle.ts */}
+      <IdleLogout timeoutMs={getIdleTimeoutMs()} />
     </>
   );
 }

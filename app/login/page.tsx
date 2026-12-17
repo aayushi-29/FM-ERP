@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
@@ -9,6 +9,17 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Set by the idle sign-out (app/components/idle-logout.tsx).
+  useEffect(() => {
+    const reason = new URLSearchParams(window.location.search).get("reason");
+    if (reason === "idle") {
+      setNotice("You were signed out after a period of no activity, to keep your account safe. Please sign in again.");
+    } else if (reason === "expired") {
+      setNotice("Your session has ended. Please sign in again.");
+    }
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -68,6 +79,11 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </label>
+          {notice && !error ? (
+            <p role="status" className="fm-muted">
+              {notice}
+            </p>
+          ) : null}
           {error ? (
             <p role="alert" className="fm-login-error">
               {error}

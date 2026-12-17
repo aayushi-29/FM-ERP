@@ -1,7 +1,8 @@
 import { randomBytes, createHash } from "crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import type { Role } from "@prisma/client";
+import { BACKGROUND_REQUEST_HEADER, getIdleTimeoutMs, isBackgroundRequest, isSessionIdle } from "@/lib/auth/idle";
 
 // DB-backed sessions, not stateless JWTs: an admin can revoke access
 // immediately (Decision #9, user offboarding) by deleting rows here, and a
@@ -82,7 +83,17 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 
   if (!session) return null;
 
-  if (session.expiresAt < new Date() || !session.user.active) {
+  const now = new Date();
+
+  // 17 Dec 2026: idle sign-out (lib/auth/idle.ts). A session nobody has
+  // used for SESSION_IDLE_TIMEOUT_MINUTES (default 10) is dead, even if its
+  // 12-hour hard life hasn't run out — enforced here, server-side, so it
+  // doesn't depend on the browser's timer.
+  if (
+    session.expiresAt < now ||
+    !session.user.active ||
+    isSessionIdle(session.lastSeenAt, now, getIdleTimeoutMs())
+  ) {
     // Prune it now rather than leaving dead rows — an inactive user's old
     // sessions shouldn't just sit there unreadable-but-present.
     await prisma.session.delete({ where: { id: session.id } }).catch(() => {});
@@ -94,11 +105,16 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   // Monk confirms a different policy. Awaited (not fire-and-forget): a
   // serverless function can be frozen the instant the response is sent, so
   // an un-awaited write here would be unreliable.
-  await prisma.session
-    .update({ where: { id: session.id }, data: { lastSeenAt: new Date() } })
-    .catch(() => {
-      /* best-effort — a failed touch shouldn't fail the request */
-    });
+  //
+  // lastSeenAt is also the idle clock, so background polls (marked with
+  // BACKGROUND_REQUEST_HEADER) are checked above but never touch it.
+  if (!(await isBackgroundCall())) {
+    await prisma.session
+      .update({ where: { id: session.id }, data: { lastSeenAt: now } })
+      .catch(() => {
+        /* best-effort — a failed touch shouldn't fail the request */
+      });
+  }
 
   const { user } = session;
   return {
@@ -110,4 +126,14 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     policiesAcceptedAt: user.policiesAcceptedAt,
     policiesVersion: user.policiesVersion,
   };
+}
+
+async function isBackgroundCall(): Promise<boolean> {
+  try {
+    const h = await headers();
+    return isBackgroundRequest(h.get(BACKGROUND_REQUEST_HEADER));
+  } catch {
+    // Outside a request (scripts, tests): nothing to read, so not background.
+    return false;
+  }
 }
