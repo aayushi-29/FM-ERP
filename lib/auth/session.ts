@@ -42,7 +42,26 @@ export async function createSession(userId: string): Promise<string> {
     data: { userId, tokenHash, expiresAt },
   });
 
+  // Every sign-in also clears out sessions that can never be used again,
+  // so the table doesn't grow forever (17 Dec 2026). Best-effort: a failed
+  // clean-up must not block the sign-in.
+  await pruneDeadSessions().catch(() => {});
+
   return token;
+}
+
+/**
+ * Deletes every session past its 12-hour life or idle for longer than the
+ * idle timeout. getCurrentUser() already refuses these and deletes the one
+ * it was shown; this removes the ones nobody comes back to (a closed
+ * laptop, a cleared browser). Returns how many were removed.
+ */
+export async function pruneDeadSessions(now: Date = new Date()): Promise<number> {
+  const idleCutoff = new Date(now.getTime() - getIdleTimeoutMs());
+  const { count } = await prisma.session.deleteMany({
+    where: { OR: [{ expiresAt: { lt: now } }, { lastSeenAt: { lt: idleCutoff } }] },
+  });
+  return count;
 }
 
 export async function setSessionCookie(token: string): Promise<void> {

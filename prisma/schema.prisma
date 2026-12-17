@@ -168,6 +168,9 @@ model Session {
   lastSeenAt DateTime @default(now())
 
   @@index([userId])
+  // For pruneDeadSessions() in lib/auth/session.ts.
+  @@index([expiresAt])
+  @@index([lastSeenAt])
 }
 
 model ClientOrganization {
