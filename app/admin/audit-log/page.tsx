@@ -9,7 +9,6 @@ import { AUDIT_CATEGORIES, auditCategoryLabel, describeAuditAction } from "@/lib
 import { AUDIT_RANGES, buildAuditWhere, filtersToParams, parseAuditFilters } from "@/lib/audit-query";
 import { summarizeAuditDetails } from "@/lib/audit-details";
 import { recordTypeLabel, resolveAuditTargets, shortId, targetKey } from "@/lib/audit-targets";
-import { AutoSubmitSelect } from "./auto-submit-select";
 import "../admin.css";
 
 export const metadata: Metadata = { title: "Audit Log" };
@@ -121,10 +120,11 @@ export default async function AuditLogPage(props: { searchParams: Promise<Search
         <p>Every sign-in and every sensitive change, sorted by area. Read-only: nothing here can be edited or deleted.</p>
       </div>
 
+      {/* Nothing applies until Filter is pressed (or Enter in a field). */}
       <form method="get" action="/admin/audit-log" className="fm-list-toolbar fm-audit-filters glass glass-sm" role="search">
         <label className="fm-audit-field">
           <span>Area</span>
-          <AutoSubmitSelect name="category" defaultValue={filters.category ?? ""}>
+          <select name="category" defaultValue={filters.category ?? ""}>
             <option value="">All areas ({allCount})</option>
             {AUDIT_CATEGORIES.map((c) => {
               const n = counts.get(c.id) ?? 0;
@@ -135,11 +135,11 @@ export default async function AuditLogPage(props: { searchParams: Promise<Search
                 </option>
               );
             })}
-          </AutoSubmitSelect>
+          </select>
         </label>
         <label className="fm-audit-field">
           <span>Person</span>
-          <AutoSubmitSelect name="actorId" defaultValue={params.actorId ?? ""}>
+          <select name="actorId" defaultValue={params.actorId ?? ""}>
             <option value="">Everyone</option>
             <option value="none">No account (unknown email)</option>
             {people.map((p) => (
@@ -148,53 +148,49 @@ export default async function AuditLogPage(props: { searchParams: Promise<Search
                 {p.deletedAt ? " (deleted)" : ` · ${p.email}`}
               </option>
             ))}
-          </AutoSubmitSelect>
+          </select>
         </label>
         <label className="fm-audit-field">
           <span>Record type</span>
-          <AutoSubmitSelect name="targetType" defaultValue={filters.targetType ?? ""}>
+          <select name="targetType" defaultValue={filters.targetType ?? ""}>
             <option value="">All records</option>
             {typeOptions.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label} ({o.n})
               </option>
             ))}
-          </AutoSubmitSelect>
+          </select>
         </label>
         <label className="fm-audit-field">
           <span>Action</span>
-          <AutoSubmitSelect name="action" defaultValue={filters.action ?? ""}>
+          <select name="action" defaultValue={filters.action ?? ""}>
             <option value="">All actions</option>
             {actionOptions.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label} ({o.n})
               </option>
             ))}
-          </AutoSubmitSelect>
+          </select>
         </label>
         <label className="fm-audit-field">
           <span>When</span>
-          <AutoSubmitSelect name="range" defaultValue={filters.range ?? ""}>
+          <select name="range" defaultValue={filters.range ?? ""}>
             <option value="">Any time</option>
             {AUDIT_RANGES.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.label}
               </option>
             ))}
-          </AutoSubmitSelect>
+          </select>
         </label>
-        {filters.range === "custom" ? (
-          <>
-            <label className="fm-audit-field">
-              <span>From</span>
-              <input type="date" name="from" defaultValue={params.from ?? ""} />
-            </label>
-            <label className="fm-audit-field">
-              <span>To</span>
-              <input type="date" name="to" defaultValue={params.to ?? ""} />
-            </label>
-          </>
-        ) : null}
+        <label className="fm-audit-field">
+          <span>From</span>
+          <input type="date" name="from" defaultValue={params.from ?? ""} />
+        </label>
+        <label className="fm-audit-field">
+          <span>To</span>
+          <input type="date" name="to" defaultValue={params.to ?? ""} />
+        </label>
         <label className="fm-audit-field fm-audit-search">
           <span>Search</span>
           <input

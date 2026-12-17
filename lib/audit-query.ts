@@ -17,7 +17,8 @@ export type AuditFilters = {
   targetType?: string;
   targetId?: string;
   action?: string;
-  // A quick period picked from the dropdown; From/To, when set, win.
+  // A quick period picked from the "When" dropdown. Dates typed in From/To
+  // win over it.
   range?: AuditRange;
 };
 
@@ -26,7 +27,6 @@ export const AUDIT_RANGES = [
   { id: "7d", label: "Last 7 days" },
   { id: "30d", label: "Last 30 days" },
   { id: "90d", label: "Last 3 months" },
-  { id: "custom", label: "Pick dates…" },
 ] as const;
 
 export type AuditRange = (typeof AUDIT_RANGES)[number]["id"];
@@ -72,19 +72,17 @@ export function parseAuditFilters(src: Source, now = new Date()): AuditFilters {
   const category = text(src, "category");
   const actor = text(src, "actorId");
   const rawRange = text(src, "range");
-  const range = rawRange && RANGE_IDS.has(rawRange) ? (rawRange as AuditRange) : undefined;
-  const from = parseDay(text(src, "from"));
-  const to = parseDay(text(src, "to"), true);
-  const custom = Boolean(from || to);
+  const typedFrom = parseDay(text(src, "from"));
+  const typedTo = parseDay(text(src, "to"), true);
+  const typed = Boolean(typedFrom || typedTo);
+  const range = !typed && rawRange && RANGE_IDS.has(rawRange) ? (rawRange as AuditRange) : undefined;
   return {
     category: isAuditCategory(category) ? category : undefined,
     actorId: actor && actor !== "none" ? actor : undefined,
     noActor: actor === "none" || undefined,
-    // Typed dates count only with "Pick dates…" (or no period chosen, for
-    // old links); a quick period otherwise sets the start.
-    from: range && range !== "custom" ? rangeStart(range, now) : from,
-    to: range && range !== "custom" ? undefined : to,
-    range: range ?? (custom ? "custom" : undefined),
+    from: typed ? typedFrom : rangeStart(range, now),
+    to: typed ? typedTo : undefined,
+    range,
     q: text(src, "q"),
     targetType: text(src, "targetType"),
     targetId: text(src, "targetId"),
@@ -126,13 +124,12 @@ export function buildAuditWhere(f: AuditFilters, opts: { ignoreCategory?: boolea
 
 /** The filters as URL query values, for links that keep the current view. */
 export function filtersToParams(f: AuditFilters, raw: { from?: string; to?: string }): Record<string, string | undefined> {
-  const custom = f.range === "custom";
   return {
     category: f.category,
     actorId: f.noActor ? "none" : f.actorId,
     range: f.range,
-    from: custom && f.from ? raw.from : undefined,
-    to: custom && f.to ? raw.to : undefined,
+    from: !f.range && f.from ? raw.from : undefined,
+    to: !f.range && f.to ? raw.to : undefined,
     q: f.q,
     targetType: f.targetType,
     targetId: f.targetId,

@@ -22,21 +22,23 @@ describe("audit log dropdown filters", () => {
     expect(rangeStart(undefined, NOW)).toBeUndefined();
   });
 
-  it("ignores typed dates unless 'Pick dates' is chosen", () => {
-    const quick = parseAuditFilters(src({ range: "30d", from: "2026-01-01", to: "2026-01-31" }), NOW);
+  it("uses the quick period when no dates are typed", () => {
+    const quick = parseAuditFilters(src({ range: "30d" }), NOW);
     expect(quick.from?.toISOString()).toBe("2026-11-17T18:30:00.000Z");
     expect(quick.to).toBeUndefined();
-    expect(filtersToParams(quick, { from: "2026-01-01", to: "2026-01-31" })).toMatchObject({ range: "30d", from: undefined });
-
-    const custom = parseAuditFilters(src({ range: "custom", from: "2026-12-01", to: "2026-12-05" }), NOW);
-    expect(custom.from?.toISOString()).toBe("2026-11-30T18:30:00.000Z");
-    expect(custom.to?.toISOString()).toBe("2026-12-05T18:30:00.000Z");
+    expect(filtersToParams(quick, {})).toMatchObject({ range: "30d", from: undefined });
   });
 
-  it("treats old links with only dates as a custom range", () => {
-    const f = parseAuditFilters(src({ from: "2026-12-01" }), NOW);
-    expect(f.range).toBe("custom");
-    expect(f.from).toBeDefined();
+  it("lets typed dates win over the quick period", () => {
+    const f = parseAuditFilters(src({ range: "7d", from: "2026-12-01", to: "2026-12-05" }), NOW);
+    expect(f.range).toBeUndefined();
+    expect(f.from?.toISOString()).toBe("2026-11-30T18:30:00.000Z");
+    expect(f.to?.toISOString()).toBe("2026-12-05T18:30:00.000Z");
+    expect(filtersToParams(f, { from: "2026-12-01", to: "2026-12-05" })).toMatchObject({
+      range: undefined,
+      from: "2026-12-01",
+      to: "2026-12-05",
+    });
   });
 
   it("drops an unknown period", () => {
