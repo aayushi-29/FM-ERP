@@ -14,7 +14,7 @@ import { CURRENT_POLICY_VERSION } from "@/lib/legal/policy";
 // page content for any signed-in user whose stored version doesn't match
 // CURRENT_POLICY_VERSION, and app/accept-policies/page.tsx posts here.
 const schema = z.object({
-  accept: z.literal(true, { errorMap: () => ({ message: "You must check the box to continue" }) }),
+  accept: z.literal(true, { error: "You must check the box to continue" }),
 });
 
 export async function POST(request: Request) {
