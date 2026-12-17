@@ -25,3 +25,11 @@ export async function burnPasswordCheckTime(plain: string): Promise<void> {
   dummyHash ??= bcrypt.hash(randomBytes(16).toString("hex"), SALT_ROUNDS);
   await bcrypt.compare(plain, await dummyHash);
 }
+
+// Minimum bar enforced server-side at signup/password-change time — never
+// trust a client-side check alone. Food Monk should confirm this is enough
+// or whether a stricter policy (length + complexity + breach-list check) is
+// wanted before go-live.
+export function isPasswordStrongEnough(plain: string): boolean {
+  return plain.length >= 10;
+}

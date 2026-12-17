@@ -177,7 +177,7 @@ describe("getCurrentUser idle enforcement", () => {
     seedSession(9);
     const user = await getCurrentUser();
     expect(user?.id).toBe("u1");
-    expect(sessions[0].lastSeenAt).toEqual(NOW);
+    expect(sessions[0]?.lastSeenAt).toEqual(NOW);
   });
 
   it("signs out a session idle for 10 minutes and deletes it", async () => {
@@ -197,7 +197,7 @@ describe("getCurrentUser idle enforcement", () => {
     requestHeaders = new Headers({ "x-fm-background": "1" });
     expect((await getCurrentUser())?.id).toBe("u1");
     expect(fakePrisma.session.update).not.toHaveBeenCalled();
-    expect(sessions[0].lastSeenAt).toEqual(new Date(NOW.getTime() - 5 * MIN));
+    expect(sessions[0]?.lastSeenAt).toEqual(new Date(NOW.getTime() - 5 * MIN));
   });
 
   it("rejects an idle session even on a background poll", async () => {
