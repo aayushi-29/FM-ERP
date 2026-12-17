@@ -1132,3 +1132,15 @@ model StoredFile {
   data      Bytes
   createdAt DateTime @default(now())
 }
+
+// 17 Dec 2026: sign-in attempt counters (lib/security/rate-limit.ts). Kept
+// in the database rather than in memory so every Vercel server instance
+// shares the same count. One row per key ("login-email:..." or
+// "login-ip:..."), reset when resetAt passes; old rows are swept on use.
+model LoginRateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

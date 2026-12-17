@@ -14,7 +14,8 @@ const ROLE_VALUES = ["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE", "CLIENT"] as cons
 
 const createUserSchema = z
   .object({
-    email: z.string().email(),
+    // Trimmed and lower-cased: one account per email, whatever the capitals.
+    email: z.string().trim().toLowerCase().email(),
     name: z.string().min(1).max(200),
     role: z.enum(ROLE_VALUES),
     password: z.string().min(10, "Password must be at least 10 characters"),
@@ -76,7 +77,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const email = input.email.toLowerCase();
+    const email = input.email;
+
+    // The database also enforces this (unique, lower-cased emails), but an
+    // older row stored with capitals would slip past a plain equality check.
+    const existing = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" } },
+      select: { id: true },
+    });
+    if (existing) {
+      return NextResponse.json({ error: "A user with this email already exists" }, { status: 409 });
+    }
 
     if (input.clientOrgId) {
       const org = await prisma.clientOrganization.findUnique({ where: { id: input.clientOrgId } });

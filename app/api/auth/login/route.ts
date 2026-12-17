@@ -5,10 +5,10 @@ import { verifyPassword, burnPasswordCheckTime, hashPassword, needsRehash } from
 import { cookies } from "next/headers";
 import { createSession, destroySession, setSessionCookie, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { isSameOrigin } from "@/lib/security/origin";
-import { isRateLimited } from "@/lib/security/rate-limit";
+import { isLoginRateLimited, clearEmailAttempts, clientIp } from "@/lib/security/rate-limit";
 
 const bodySchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
 });
 
@@ -24,10 +24,11 @@ export async function POST(request: Request) {
   }
   const { email, password } = parsed.data;
 
-  // Rate-limit by email, not by IP alone: a shared office/NAT IP shouldn't
-  // lock out every other user. See lib/security/rate-limit.ts for the
-  // production caveat on this placeholder.
-  if (isRateLimited(`login:${email.toLowerCase()}`)) {
+  // Rate-limited per email and, more loosely, per network address, with
+  // counts kept in the database so every server instance shares them
+  // (lib/security/rate-limit.ts). The per-address limit is generous so a
+  // shared office connection doesn't lock out everyone behind it.
+  if (await isLoginRateLimited(email, clientIp(request.headers))) {
     return NextResponse.json(
       { error: "Too many attempts. Try again later." },
       { status: 429 }
@@ -66,6 +67,8 @@ export async function POST(request: Request) {
   // (e.g. someone else's on a shared computer): end that one first.
   const previousToken = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (previousToken) await destroySession(previousToken);
+
+  await clearEmailAttempts(email);
 
   const token = await createSession(user.id);
   await setSessionCookie(token);
