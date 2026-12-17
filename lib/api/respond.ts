@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { ZodError } from "zod";
 import { UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
 import { safeErrorForLog } from "@/lib/security/redact";
+import { reportError } from "@/lib/monitoring/error-alerts";
 
 // For input that's well-formed (passes its zod schema) but violates a
 // business rule the schema alone can't express — e.g. "this date must fall
@@ -37,5 +38,13 @@ export function errorResponse(err: unknown): NextResponse {
 
   // Redacted: never let a password, hash or token reach the logs.
   console.error(safeErrorForLog(err));
+  // Error alert (only when SENTRY_DSN is set). after() lets it finish
+  // once the response has gone, so the user isn't kept waiting and Vercel
+  // doesn't stop the function before the alert is sent.
+  try {
+    after(() => reportError(err, { where: "api" }));
+  } catch {
+    void reportError(err, { where: "api" });
+  }
   return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
 }
