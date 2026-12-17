@@ -7,6 +7,7 @@ import { checkNewPassword } from "@/lib/auth/password-policy";
 import { logAudit } from "@/lib/audit";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse } from "@/lib/api/respond";
+import { canCreateUser } from "@/lib/users/permissions";
 
 // Users & settings: Admin manages, everyone else has no access by default
 // (baseline §4 table, "Users & settings" row). No self-registration exists
@@ -36,11 +37,13 @@ export async function GET() {
     await requireRole(["ADMIN"]);
 
     const users = await prisma.user.findMany({
+      where: { deletedAt: null },
       select: {
         id: true,
         email: true,
         name: true,
         role: true,
+        isMainAdmin: true,
         active: true,
         clientOrgId: true,
         clientOrg: { select: { name: true } },
@@ -64,6 +67,11 @@ export async function POST(request: Request) {
     const actor = await requireRole(["ADMIN"]);
     const json = await request.json().catch(() => null);
     const input = createUserSchema.parse(json);
+
+    const allowed = canCreateUser(actor, input.role);
+    if (!allowed.ok) {
+      return NextResponse.json({ error: allowed.error }, { status: allowed.status });
+    }
 
     // Same rules as a person changing their own password
     // (lib/auth/password-policy.ts).

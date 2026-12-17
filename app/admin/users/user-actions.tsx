@@ -4,121 +4,112 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { notify } from "@/lib/ui/toast";
 
-type DeleteBlockerItem = { label: string; href?: string };
-type DeleteBlockerGroup = { label: string; count: number; items: DeleteBlockerItem[] };
-
+// Buttons on one user card. Which ones show comes from
+// lib/users/permissions.ts (userCardAbilities); the /api/users routes run
+// the same checks again, so a hidden button is never the only protection.
 export function UserActions({
   id,
+  name,
   active,
+  canToggleActive,
   canDelete,
+  canGrantMainAdmin,
+  canRemoveMainAdmin,
 }: {
   id: string;
+  name: string;
   active: boolean;
-  canDelete?: boolean;
+  canToggleActive: boolean;
+  canDelete: boolean;
+  canGrantMainAdmin: boolean;
+  canRemoveMainAdmin: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [blockers, setBlockers] = useState<DeleteBlockerGroup[] | null>(null);
 
-  async function toggleActive() {
+  async function send(init: RequestInit, done: (body: Record<string, unknown>) => string) {
     setPending(true);
     setError(null);
     try {
       const res = await fetch(`/api/users/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active: !active }),
+        ...init,
+        headers: init.body ? { "Content-Type": "application/json" } : undefined,
       });
+      const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
       if (res.ok) {
-        notify("User status updated");
+        notify(done(body));
         router.refresh();
+      } else {
+        setError(typeof body.error === "string" ? body.error : "That didn't work. Try again.");
       }
+    } catch {
+      setError("Could not reach the server.");
     } finally {
       setPending(false);
     }
   }
 
-  async function deleteUser() {
+  function toggleActive() {
+    return send({ method: "PATCH", body: JSON.stringify({ active: !active }) }, () =>
+      active ? `${name} deactivated` : `${name} reactivated`
+    );
+  }
+
+  function setMainAdmin(value: boolean) {
+    const question = value
+      ? `Make ${name} a main admin? They'll be able to add and delete Admins, including you.`
+      : `Remove main admin from ${name}? They stay an Admin.`;
+    if (!confirm(question)) return;
+    return send({ method: "PATCH", body: JSON.stringify({ isMainAdmin: value }) }, () =>
+      value ? `${name} is now a main admin` : `${name} is no longer a main admin`
+    );
+  }
+
+  function deleteUser() {
     if (
       !confirm(
-        "Permanently delete this user? This cannot be undone. If they have related records (projects, invoices, approvals), the delete will be blocked and you'll see exactly what's still linked to them."
+        `Delete ${name}? They're signed out and can't sign in again. If their name is on projects, invoices or other records, those stay as they are and the account is kept as a name only.`
       )
     ) {
       return;
     }
-    setPending(true);
-    setError(null);
-    setBlockers(null);
-    try {
-      const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
-      if (res.ok) {
-        notify("User deleted");
-        router.refresh();
-      } else {
-        const body = await res.json().catch(() => ({}));
-        setError(body.error || "Failed to delete user");
-        setBlockers(Array.isArray(body.blockers) ? body.blockers : null);
-      }
-    } finally {
-      setPending(false);
-    }
+    return send({ method: "DELETE" }, (body) =>
+      body.mode === "retired" ? `${name} deleted (kept as a name on past records)` : `${name} deleted`
+    );
   }
+
+  if (!canToggleActive && !canDelete && !canGrantMainAdmin && !canRemoveMainAdmin) return null;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
-      <div style={{ display: "flex", gap: 6 }}>
-        <button onClick={toggleActive} disabled={pending} style={{ fontSize: ".82rem", padding: "4px 10px" }}>
-          {pending ? "…" : active ? "Deactivate" : "Reactivate"}
-        </button>
-        {canDelete && (
-          <button
-            onClick={deleteUser}
-            disabled={pending}
-            style={{ fontSize: ".82rem", padding: "4px 10px", color: "#b00020", borderColor: "#b00020" }}
-          >
+      <div className="fm-user-actions">
+        {canToggleActive ? (
+          <button type="button" className="fm-btn-ghost" onClick={toggleActive} disabled={pending}>
+            {pending ? "…" : active ? "Deactivate" : "Reactivate"}
+          </button>
+        ) : null}
+        {canGrantMainAdmin ? (
+          <button type="button" className="fm-btn-ghost" onClick={() => setMainAdmin(true)} disabled={pending}>
+            Make main admin
+          </button>
+        ) : null}
+        {canRemoveMainAdmin ? (
+          <button type="button" className="fm-btn-ghost" onClick={() => setMainAdmin(false)} disabled={pending}>
+            Remove main admin
+          </button>
+        ) : null}
+        {canDelete ? (
+          <button type="button" className="fm-btn-danger" onClick={deleteUser} disabled={pending}>
             {pending ? "…" : "Delete"}
           </button>
-        )}
+        ) : null}
       </div>
-
-      {error && (
-        <span style={{ fontSize: ".78rem", color: "#b00020", maxWidth: 320 }}>{error}</span>
-      )}
-
-      {blockers && blockers.length > 0 && (
-        <div
-          style={{
-            fontSize: ".76rem",
-            maxWidth: 320,
-            border: "1px solid rgba(176,0,32,0.3)",
-            borderRadius: 6,
-            padding: "6px 8px",
-            marginTop: 2,
-          }}
-        >
-          {blockers.map((group) => (
-            <div key={group.label} style={{ marginBottom: 4 }}>
-              <strong>
-                {group.label} ({group.count})
-              </strong>
-              <ul style={{ margin: "2px 0 0", paddingLeft: 16 }}>
-                {group.items.map((item, i) =>
-                  item.href ? (
-                    <li key={i}>
-                      <a href={item.href} target="_blank" rel="noopener noreferrer">
-                        {item.label}
-                      </a>
-                    </li>
-                  ) : (
-                    <li key={i}>{item.label}</li>
-                  )
-                )}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
+      {error ? (
+        <span role="alert" className="fm-user-actions-error">
+          {error}
+        </span>
+      ) : null}
     </div>
   );
 }

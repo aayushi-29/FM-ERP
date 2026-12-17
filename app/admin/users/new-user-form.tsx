@@ -6,7 +6,16 @@ import { notify } from "@/lib/ui/toast";
 
 const ROLES = ["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE", "CLIENT"] as const;
 
-export function NewUserForm({ clientOrgs }: { clientOrgs: { id: string; name: string }[] }) {
+export function NewUserForm({
+  clientOrgs,
+  canAddAdmin,
+}: {
+  clientOrgs: { id: string; name: string }[];
+  // Only the main admin may add Admins (lib/users/permissions.ts); the
+  // server refuses it for anyone else even if the option is forced in.
+  canAddAdmin: boolean;
+}) {
+  const roles = canAddAdmin ? ROLES : ROLES.filter((r) => r !== "ADMIN");
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -62,7 +71,7 @@ export function NewUserForm({ clientOrgs }: { clientOrgs: { id: string; name: st
       <label>
         Role
         <select value={role} onChange={(e) => setRole(e.target.value as (typeof ROLES)[number])}>
-          {ROLES.map((r) => (
+          {roles.map((r) => (
             <option key={r} value={r}>{r}</option>
           ))}
         </select>

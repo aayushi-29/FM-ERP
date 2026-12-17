@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
+import { categorizeAudit } from "@/lib/audit-categories";
 
 type DbClient = typeof prisma | Prisma.TransactionClient;
 
@@ -16,7 +17,8 @@ type DbClient = typeof prisma | Prisma.TransactionClient;
 // (e.g. a login).
 export async function logAudit(
   entry: {
-    actorId: string;
+    // Null only for a failed sign-in with an email that has no account.
+    actorId: string | null;
     action: string;
     targetType: string;
     targetId: string;
@@ -31,6 +33,7 @@ export async function logAudit(
       action: entry.action,
       targetType: entry.targetType,
       targetId: entry.targetId,
+      category: categorizeAudit(entry),
       before: entry.before === undefined ? undefined : JSON.parse(JSON.stringify(entry.before)),
       after: entry.after === undefined ? undefined : JSON.parse(JSON.stringify(entry.after)),
     },

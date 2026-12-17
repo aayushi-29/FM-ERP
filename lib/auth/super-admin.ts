@@ -1,16 +1,9 @@
-// Permanently deleting a user (as opposed to deactivating one, which any
-// Admin can already do) is irreversible and, for a user with no related
-// records, leaves no audit trail of who the account even was. We restrict
-// it to a single named Admin account rather than "any Admin" so that one
-// severe action always has one accountable owner, instead of quietly
-// becoming routine because every Admin can do it.
-//
-// Configurable via env var so the designated account can change without a
-// code deploy; falls back to the account the user had us seed, so removing
-// the env var fails closed (restricts to that one account) rather than
-// opening the action up to every Admin.
-export const PRIMARY_ADMIN_EMAIL = (process.env.PRIMARY_ADMIN_EMAIL ?? "admin@gmail.com").toLowerCase();
-
-export function isPrimaryAdmin(email: string): boolean {
-  return email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
+// 17 Dec 2026: the "main admin" used to be one email address checked in
+// code (PRIMARY_ADMIN_EMAIL, default admin@gmail.com). It is now the
+// User.isMainAdmin flag, set for admin@gmail.com by the migration
+// 20261217140000_main_admin_and_audit_categories and by the seed, so it can
+// move to another Admin from the Users page without a code change. The
+// rules for what a main admin may do are in lib/users/permissions.ts.
+export function isMainAdmin(user: { role: string; isMainAdmin: boolean }): boolean {
+  return user.role === "ADMIN" && user.isMainAdmin;
 }

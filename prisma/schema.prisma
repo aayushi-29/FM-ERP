@@ -42,6 +42,16 @@ model User {
   name          String
   role          Role
   active        Boolean  @default(true)
+  // 17 Dec 2026: the main admin (admin@gmail.com for now) is a flag, not a
+  // hard-coded email, so it can move to another Admin later. Only a main
+  // admin manages Admin accounts and permanently removes users; no other
+  // Admin can change, deactivate or delete a main admin. Rules live in
+  // lib/users/permissions.ts and are enforced in the /api/users routes.
+  isMainAdmin   Boolean  @default(false)
+  // Set when a user with linked history (projects, invoices, audit entries)
+  // is deleted: the row stays so that history still names a person, but
+  // the account can never sign in again and its email is freed.
+  deletedAt     DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -1115,17 +1125,23 @@ model RevisionRequest {
 // update/delete route for this model (baseline §10).
 model AuditLog {
   id         String   @id @default(cuid())
-  actorId    String
-  actor      User     @relation("AuditActor", fields: [actorId], references: [id])
+  // Null only for a failed sign-in with an email that has no account.
+  actorId    String?
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
   action     String
   targetType String
   targetId   String
+  // 17 Dec 2026: one of lib/audit-categories.ts AUDIT_CATEGORIES, set by
+  // logAudit from targetType/action so the admin page can filter on it.
+  category   String   @default("other")
   before     Json?
   after      Json?
   createdAt  DateTime @default(now())
 
   @@index([targetType, targetId])
   @@index([actorId])
+  @@index([category, createdAt])
+  @@index([createdAt])
 }
 
 // ---------- File storage ----------

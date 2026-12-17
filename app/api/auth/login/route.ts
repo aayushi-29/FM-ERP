@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { createSession, destroySession, setSessionCookie, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { isSameOrigin } from "@/lib/security/origin";
 import { isLoginRateLimited, clearEmailAttempts, clientIp } from "@/lib/security/rate-limit";
+import { logSignIn, logSignInFailure } from "@/lib/auth/sign-in-log";
 
 const bodySchema = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
   // (lib/security/rate-limit.ts). The per-address limit is generous so a
   // shared office connection doesn't lock out everyone behind it.
   if (await isLoginRateLimited(email, clientIp(request.headers))) {
+    await logSignInFailure(email, "rate_limited", null);
     return NextResponse.json(
       { error: "Too many attempts. Try again later." },
       { status: 429 }
@@ -45,14 +47,18 @@ export async function POST(request: Request) {
     { status: 401 }
   );
 
-  if (!user || !user.active) {
+  if (!user || !user.active || user.deletedAt) {
     // Spend the same bcrypt time as a real check (lib/auth/password.ts).
     await burnPasswordCheckTime(password);
+    await logSignInFailure(email, user ? "inactive_account" : "unknown_email", user);
     return genericError;
   }
 
   const valid = await verifyPassword(password, user.passwordHash);
-  if (!valid) return genericError;
+  if (!valid) {
+    await logSignInFailure(email, "wrong_password", user);
+    return genericError;
+  }
 
   // Upgrade an older, weaker hash now that we have the correct password.
   // Best-effort: a failed upgrade must not block a valid sign-in.
@@ -72,6 +78,7 @@ export async function POST(request: Request) {
 
   const token = await createSession(user.id);
   await setSessionCookie(token);
+  await logSignIn(user);
 
   return NextResponse.json({
     user: { id: user.id, name: user.name, role: user.role },

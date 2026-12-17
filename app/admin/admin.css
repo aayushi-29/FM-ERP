@@ -1,0 +1,107 @@
+/* 17 Dec 2026: Audit log categories and the Users page's main admin
+   marker. Kept in its own file (imported by those two pages) rather than
+   appended to globals.css, which other work on this branch also edits. */
+
+.fm-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+
+.fm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--surface, #fffbf6);
+  border: 1px solid var(--line, rgba(90, 70, 40, 0.14));
+  color: var(--fm-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fm-chip:hover {
+  background: var(--surface-2, #f6efe5);
+  border-color: var(--field-border, #9a8a76);
+}
+
+.fm-chip-active,
+.fm-chip-active:hover {
+  background: var(--fm-ink-black, #241f1a);
+  border-color: var(--fm-ink-black, #241f1a);
+  color: #fffbf6;
+}
+
+.fm-chip-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(90, 70, 40, 0.1);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.fm-chip-active .fm-chip-count {
+  background: rgba(255, 251, 246, 0.2);
+}
+
+.fm-audit-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.fm-audit-date input {
+  width: auto;
+}
+
+.fm-audit-when {
+  white-space: nowrap;
+}
+
+.fm-audit-details {
+  font-size: 0.82rem;
+  color: var(--fm-text-muted);
+  max-width: 360px;
+  overflow-wrap: anywhere;
+}
+
+.fm-table-card td .fm-li-meta {
+  display: block;
+}
+
+.fm-audit-pager {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.fm-user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fm-user-actions button {
+  font-size: 0.82rem;
+  padding: 5px 11px;
+}
+
+.fm-user-actions-error {
+  font-size: 0.78rem;
+  color: var(--fm-danger, #b4312a);
+  max-width: 320px;
+}
+
+.fm-main-admin-note {
+  font-size: 0.82rem;
+  color: var(--fm-text-muted);
+  margin-top: 6px;
+}

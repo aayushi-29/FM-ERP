@@ -1,23 +1,53 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
+import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/rbac";
 import { revokeAllSessionsForUser } from "@/lib/auth/session";
 import { logAudit } from "@/lib/audit";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse } from "@/lib/api/respond";
-import { isPrimaryAdmin } from "@/lib/auth/super-admin";
-import { getUserDeleteBlockers } from "@/lib/users/delete-blockers";
+import { canDeleteUser, canUpdateUser } from "@/lib/users/permissions";
 
 const ROLE_VALUES = ["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE", "CLIENT"] as const;
 
-const updateUserSchema = z.object({
-  name: z.string().min(1).max(200).optional(),
-  role: z.enum(ROLE_VALUES).optional(),
-  active: z.boolean().optional(),
-  clientOrgId: z.string().cuid().nullable().optional(),
-});
+// Email and password are deliberately not editable here: nobody changes
+// another person's sign-in details through this route, main admin included.
+const updateUserSchema = z
+  .object({
+    name: z.string().min(1).max(200).optional(),
+    role: z.enum(ROLE_VALUES).optional(),
+    active: z.boolean().optional(),
+    clientOrgId: z.string().cuid().nullable().optional(),
+    isMainAdmin: z.boolean().optional(),
+  })
+  .strict();
+
+const TARGET_SELECT = {
+  id: true,
+  email: true,
+  name: true,
+  role: true,
+  active: true,
+  isMainAdmin: true,
+  deletedAt: true,
+  clientOrgId: true,
+} as const;
+
+// Thrown inside a transaction to roll it back when, after the write, the
+// app would be left with no main admin or no active Admin (two Admins
+// acting at once can't both slip past the earlier checks).
+class InvariantError extends Error {}
+
+async function assertInvariants(tx: Prisma.TransactionClient) {
+  const [mainAdmins, activeAdmins] = await Promise.all([
+    tx.user.count({ where: { isMainAdmin: true, role: "ADMIN", active: true, deletedAt: null } }),
+    tx.user.count({ where: { role: "ADMIN", active: true, deletedAt: null } }),
+  ]);
+  if (mainAdmins === 0) throw new InvariantError("There must always be an active main admin");
+  if (activeAdmins === 0) throw new InvariantError("Can't remove the last active Admin");
+}
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   try {
@@ -29,24 +59,17 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     const json = await request.json().catch(() => null);
     const input = updateUserSchema.parse(json);
 
-    const target = await prisma.user.findUnique({ where: { id: params.id } });
+    const target = await prisma.user.findUnique({ where: { id: params.id }, select: TARGET_SELECT });
     if (!target) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const demotingAdmin = target.role === "ADMIN" && input.role && input.role !== "ADMIN";
-    const deactivatingAdmin = target.role === "ADMIN" && input.active === false;
-
-    if (demotingAdmin || deactivatingAdmin) {
-      const otherActiveAdmins = await prisma.user.count({
-        where: { role: "ADMIN", active: true, id: { not: target.id } },
-      });
-      if (otherActiveAdmins === 0) {
-        return NextResponse.json(
-          { error: "Can't remove the last active Admin — create or promote another Admin first" },
-          { status: 409 }
-        );
-      }
+    const mainAdmins = await prisma.user.count({
+      where: { isMainAdmin: true, role: "ADMIN", active: true, deletedAt: null },
+    });
+    const decision = canUpdateUser(actor, target, input, { mainAdmins });
+    if (!decision.ok) {
+      return NextResponse.json({ error: decision.error }, { status: decision.status });
     }
 
     if (input.role === "CLIENT" && input.clientOrgId === undefined && !target.clientOrgId) {
@@ -56,7 +79,13 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       );
     }
 
-    const before = { name: target.name, role: target.role, active: target.active, clientOrgId: target.clientOrgId };
+    const before = {
+      name: target.name,
+      role: target.role,
+      active: target.active,
+      clientOrgId: target.clientOrgId,
+      isMainAdmin: target.isMainAdmin,
+    };
 
     const updated = await prisma.$transaction(async (tx) => {
       const result = await tx.user.update({
@@ -66,17 +95,31 @@ export async function PATCH(request: Request, { params }: { params: { id: string
           role: input.role,
           active: input.active,
           clientOrgId: input.clientOrgId,
+          isMainAdmin: input.isMainAdmin,
         },
       });
 
+      await assertInvariants(tx);
+
+      const mainAdminChanged = input.isMainAdmin !== undefined && input.isMainAdmin !== target.isMainAdmin;
       await logAudit(
         {
           actorId: actor.id,
-          action: "USER_UPDATED",
+          action: mainAdminChanged
+            ? result.isMainAdmin
+              ? "user.main_admin_granted"
+              : "user.main_admin_removed"
+            : "USER_UPDATED",
           targetType: "User",
           targetId: target.id,
           before,
-          after: { name: result.name, role: result.role, active: result.active, clientOrgId: result.clientOrgId },
+          after: {
+            name: result.name,
+            role: result.role,
+            active: result.active,
+            clientOrgId: result.clientOrgId,
+            isMainAdmin: result.isMainAdmin,
+          },
         },
         tx
       );
@@ -92,21 +135,36 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     }
 
     return NextResponse.json({
-      user: { id: updated.id, email: updated.email, name: updated.name, role: updated.role, active: updated.active },
+      user: {
+        id: updated.id,
+        email: updated.email,
+        name: updated.name,
+        role: updated.role,
+        active: updated.active,
+        isMainAdmin: updated.isMainAdmin,
+      },
     });
   } catch (err) {
+    if (err instanceof InvariantError) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
+    }
     return errorResponse(err);
   }
 }
 
-// Permanent delete — distinct from PATCH { active: false } above, which is
-// what offboarding normally means (Decision #9) and what every Admin can
-// already do. This hard-deletes the row, so it's restricted to one named
-// Admin account (see lib/auth/super-admin.ts) and blocked outright for a
-// user who has any related records, rather than silently cascading through
-// a real company's invoices, approvals, or audit history to make room for
-// it — someone with real financial/approval history should be deactivated,
-// not deleted.
+function isForeignKeyBlock(err: unknown): boolean {
+  return err instanceof Prisma.PrismaClientKnownRequestError && (err.code === "P2003" || err.code === "P2014");
+}
+
+// Delete (main admin only, lib/users/permissions.ts).
+//
+// A user with no history is removed for good. A user whose name is on
+// projects, invoices, approvals or audit entries can't be removed without
+// rewriting that history, so they are retired instead: the row stays so
+// old records still show who did the work, but the account is marked
+// deleted, deactivated, signed out everywhere, can't sign in (the password
+// is replaced with something that can never match) and its email is freed
+// so a new account can use it later. The audit entry keeps the old email.
 export async function DELETE(request: Request, { params }: { params: { id: string } }) {
   try {
     if (!isSameOrigin(request)) {
@@ -115,85 +173,82 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
 
     const actor = await requireRole(["ADMIN"]);
 
-    if (!isPrimaryAdmin(actor.email)) {
-      return NextResponse.json(
-        { error: "Only the primary Admin account can permanently delete a user" },
-        { status: 403 }
-      );
-    }
-
-    if (actor.id === params.id) {
-      return NextResponse.json({ error: "You can't delete your own account" }, { status: 400 });
-    }
-
-    const target = await prisma.user.findUnique({ where: { id: params.id } });
+    const target = await prisma.user.findUnique({ where: { id: params.id }, select: TARGET_SELECT });
     if (!target) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    if (target.role === "ADMIN") {
-      const otherActiveAdmins = await prisma.user.count({
-        where: { role: "ADMIN", active: true, id: { not: target.id } },
-      });
-      if (otherActiveAdmins === 0) {
-        return NextResponse.json(
-          { error: "Can't delete the last active Admin — create or promote another Admin first" },
-          { status: 409 }
-        );
-      }
+    const decision = canDeleteUser(actor, target);
+    if (!decision.ok) {
+      return NextResponse.json({ error: decision.error }, { status: decision.status });
     }
 
+    const before = { email: target.email, name: target.name, role: target.role, active: target.active };
+
+    let mode: "removed" | "retired" = "removed";
     try {
       await prisma.$transaction(async (tx) => {
-        // These two are the only User relations it's safe to clear
-        // automatically rather than list as a blocker: Task.assigneeId is
-        // optional (unassigning doesn't erase who actually did the work —
-        // that's on the task's own history/comments, not this column) and
-        // a Notification is just an in-app ping, not a business record.
-        // Everything else below (projects led, invoices created, etc.) is
-        // a "who did this" fact that must stay pointing at a real person,
-        // so it's reported via getUserDeleteBlockers instead of touched
-        // here. If some other, unlisted relation is still what's actually
-        // blocking the delete() below, this whole transaction — including
-        // these two updates — rolls back together, so nothing is left
-        // half-changed.
+        // Safe to clear: an optional task assignee and in-app pings.
         await tx.task.updateMany({ where: { assigneeId: target.id }, data: { assigneeId: null } });
         await tx.notification.deleteMany({ where: { recipientId: target.id } });
-
         await tx.user.delete({ where: { id: target.id } });
+        await assertInvariants(tx);
 
-        // targetId is a plain string column on AuditLog, not a foreign
-        // key, so this row survives the user it describes being gone —
-        // that's the point of an audit log entry for a deletion.
+        // targetId is a plain string, not a foreign key, so this row
+        // outlives the user it describes.
         await logAudit(
           {
             actorId: actor.id,
             action: "USER_DELETED",
             targetType: "User",
             targetId: target.id,
-            before: { email: target.email, name: target.name, role: target.role },
-            after: null,
+            before,
+            after: { mode: "removed" },
           },
           tx
         );
       });
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && (err.code === "P2003" || err.code === "P2014")) {
-        const blockers = await getUserDeleteBlockers(target.id);
-        return NextResponse.json(
-          {
-            error:
-              "This user has related records and can't be permanently deleted without losing that history. Go resolve each item below (reassign or close it out), or deactivate this account instead to revoke access while keeping the records intact.",
-            blockers,
+      if (!isForeignKeyBlock(err)) throw err;
+      mode = "retired";
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: target.id },
+          data: {
+            deletedAt: new Date(),
+            active: false,
+            isMainAdmin: false,
+            email: `deleted-${target.id}@deleted.invalid`,
+            // Not a bcrypt hash, so verifyPassword always refuses it.
+            passwordHash: `!deleted:${randomBytes(16).toString("hex")}`,
           },
-          { status: 409 }
+        });
+        // Access scope only; the work they did stays on its own records.
+        await tx.projectAssignment.deleteMany({ where: { userId: target.id } });
+        await tx.task.updateMany({ where: { assigneeId: target.id }, data: { assigneeId: null } });
+        await tx.notification.deleteMany({ where: { recipientId: target.id } });
+        await assertInvariants(tx);
+        await logAudit(
+          {
+            actorId: actor.id,
+            action: "USER_DELETED",
+            targetType: "User",
+            targetId: target.id,
+            before,
+            after: { mode: "retired", note: "Kept as a name on past records; can no longer sign in" },
+          },
+          tx
         );
-      }
-      throw err;
+      });
     }
 
-    return NextResponse.json({ ok: true });
+    await revokeAllSessionsForUser(target.id).catch(() => {});
+
+    return NextResponse.json({ ok: true, mode });
   } catch (err) {
+    if (err instanceof InvariantError) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
+    }
     return errorResponse(err);
   }
 }

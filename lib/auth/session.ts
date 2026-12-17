@@ -21,6 +21,8 @@ export type SessionUser = {
   email: string;
   name: string;
   role: Role;
+  // 17 Dec 2026: see lib/users/permissions.ts.
+  isMainAdmin: boolean;
   clientOrgId: string | null;
   // 12 Nov 2026, "legal-compliance" branch (docs/decisions.md item #19):
   // surfaced here, not gated here — app/components/shell.tsx decides what
@@ -87,8 +89,10 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
           email: true,
           name: true,
           role: true,
+          isMainAdmin: true,
           clientOrgId: true,
           active: true,
+          deletedAt: true,
           policiesAcceptedAt: true,
           policiesVersion: true,
         },
@@ -107,6 +111,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   if (
     session.expiresAt < now ||
     !session.user.active ||
+    Boolean(session.user.deletedAt) ||
     isSessionIdle(session.lastSeenAt, now, getIdleTimeoutMs())
   ) {
     // Prune it now rather than leaving dead rows — an inactive user's old
@@ -137,6 +142,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     email: user.email,
     name: user.name,
     role: user.role,
+    isMainAdmin: user.isMainAdmin,
     clientOrgId: user.clientOrgId,
     policiesAcceptedAt: user.policiesAcceptedAt,
     policiesVersion: user.policiesVersion,

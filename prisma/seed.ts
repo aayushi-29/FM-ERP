@@ -23,15 +23,24 @@ async function main() {
     throw new Error("SEED_ADMIN_PASSWORD is too short (minimum 10 characters).");
   }
 
+  // 17 Dec 2026: the seeded Admin becomes the main admin when there isn't
+  // one yet (lib/users/permissions.ts), so a fresh database always has one.
+  const hasMainAdmin = (await prisma.user.count({ where: { isMainAdmin: true } })) > 0;
+
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
+    if (!hasMainAdmin && existing.role === "ADMIN" && existing.active && !existing.deletedAt) {
+      await prisma.user.update({ where: { id: existing.id }, data: { isMainAdmin: true } });
+      console.log(`Admin ${email} already exists — made it the main admin.`);
+      return;
+    }
     console.log(`Admin ${email} already exists — nothing to do.`);
     return;
   }
 
   const passwordHash = await hashPassword(password);
   await prisma.user.create({
-    data: { email, passwordHash, name, role: "ADMIN" },
+    data: { email, passwordHash, name, role: "ADMIN", isMainAdmin: !hasMainAdmin },
   });
 
   console.log(`Created Admin ${email}. Sign in, then remove the seed
