@@ -10,8 +10,35 @@ export async function hashPassword(plain: string): Promise<string> {
   return bcrypt.hash(plain, SALT_ROUNDS);
 }
 
+// 17 Dec 2026: only a real bcrypt hash can ever match. A value that isn't
+// one (e.g. a row someone typed into the database by hand) fails closed —
+// there is deliberately no plain-text comparison fallback anywhere.
+const BCRYPT_HASH = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
+
+export function isBcryptHash(value: string): boolean {
+  return BCRYPT_HASH.test(value);
+}
+
 export async function verifyPassword(plain: string, hash: string): Promise<boolean> {
+  if (!isBcryptHash(hash)) return false;
   return bcrypt.compare(plain, hash);
+}
+
+// True when a stored hash was made with a lower cost than SALT_ROUNDS (or
+// isn't bcrypt at all). The login route re-hashes the password the user
+// just typed correctly, so raising SALT_ROUNDS later upgrades every
+// account on its next sign-in without anyone resetting a password.
+export function needsRehash(hash: string): boolean {
+  if (!isBcryptHash(hash)) return true;
+  return bcrypt.getRounds(hash) < SALT_ROUNDS;
+}
+
+// bcrypt only uses the first 72 bytes of a password; anything after that
+// would silently not count. New passwords longer than this are refused.
+export const MAX_PASSWORD_BYTES = 72;
+
+export function isPasswordWithinBcryptLimit(plain: string): boolean {
+  return Buffer.byteLength(plain, "utf8") <= MAX_PASSWORD_BYTES;
 }
 
 // 17 Dec 2026: when the email is unknown or the account is inactive, the

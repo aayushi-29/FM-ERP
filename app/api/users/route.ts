@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/rbac";
-import { hashPassword, isPasswordStrongEnough } from "@/lib/auth/password";
+import { hashPassword, isPasswordStrongEnough, isPasswordWithinBcryptLimit, MAX_PASSWORD_BYTES } from "@/lib/auth/password";
 import { logAudit } from "@/lib/audit";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse } from "@/lib/api/respond";
@@ -66,6 +66,12 @@ export async function POST(request: Request) {
     if (!isPasswordStrongEnough(input.password)) {
       return NextResponse.json(
         { error: "Password is too short (minimum 10 characters)" },
+        { status: 400 }
+      );
+    }
+    if (!isPasswordWithinBcryptLimit(input.password)) {
+      return NextResponse.json(
+        { error: `Password is too long (maximum ${MAX_PASSWORD_BYTES} bytes)` },
         { status: 400 }
       );
     }

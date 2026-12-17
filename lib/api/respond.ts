@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { UnauthorizedError, ForbiddenError } from "@/lib/auth/rbac";
+import { safeErrorForLog } from "@/lib/security/redact";
 
 // For input that's well-formed (passes its zod schema) but violates a
 // business rule the schema alone can't express — e.g. "this date must fall
@@ -34,6 +35,7 @@ export function errorResponse(err: unknown): NextResponse {
     );
   }
 
-  console.error(err);
+  // Redacted: never let a password, hash or token reach the logs.
+  console.error(safeErrorForLog(err));
   return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
 }

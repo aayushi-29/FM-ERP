@@ -78,7 +78,22 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   const tokenHash = hashToken(token);
   const session = await prisma.session.findUnique({
     where: { tokenHash },
-    include: { user: true },
+    // Only the fields a session needs: the password hash is never loaded
+    // on ordinary requests (17 Dec 2026).
+    include: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          clientOrgId: true,
+          active: true,
+          policiesAcceptedAt: true,
+          policiesVersion: true,
+        },
+      },
+    },
   });
 
   if (!session) return null;

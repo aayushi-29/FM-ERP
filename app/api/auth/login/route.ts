@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { verifyPassword, burnPasswordCheckTime } from "@/lib/auth/password";
+import { verifyPassword, burnPasswordCheckTime, hashPassword, needsRehash } from "@/lib/auth/password";
 import { cookies } from "next/headers";
 import { createSession, destroySession, setSessionCookie, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { isSameOrigin } from "@/lib/security/origin";
@@ -52,6 +52,15 @@ export async function POST(request: Request) {
 
   const valid = await verifyPassword(password, user.passwordHash);
   if (!valid) return genericError;
+
+  // Upgrade an older, weaker hash now that we have the correct password.
+  // Best-effort: a failed upgrade must not block a valid sign-in.
+  if (needsRehash(user.passwordHash)) {
+    const upgraded = await hashPassword(password);
+    await prisma.user
+      .update({ where: { id: user.id }, data: { passwordHash: upgraded } })
+      .catch(() => {});
+  }
 
   // A fresh sign-in never reuses whatever session this browser held before
   // (e.g. someone else's on a shared computer): end that one first.
