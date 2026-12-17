@@ -17,7 +17,35 @@ export type AuditFilters = {
   targetType?: string;
   targetId?: string;
   action?: string;
+  // A quick period picked from the dropdown; From/To, when set, win.
+  range?: AuditRange;
 };
+
+export const AUDIT_RANGES = [
+  { id: "today", label: "Today" },
+  { id: "7d", label: "Last 7 days" },
+  { id: "30d", label: "Last 30 days" },
+  { id: "90d", label: "Last 3 months" },
+  { id: "custom", label: "Pick dates…" },
+] as const;
+
+export type AuditRange = (typeof AUDIT_RANGES)[number]["id"];
+
+const RANGE_IDS = new Set<string>(AUDIT_RANGES.map((r) => r.id));
+
+/** Start of today in India time, as an instant. */
+function startOfTodayIst(now: Date): Date {
+  const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+  const day = ist.toISOString().slice(0, 10);
+  return new Date(`${day}T00:00:00+05:30`);
+}
+
+export function rangeStart(range: AuditRange | undefined, now = new Date()): Date | undefined {
+  const today = startOfTodayIst(now);
+  const days = { today: 0, "7d": 6, "30d": 29, "90d": 89 } as Record<string, number>;
+  if (!range || !(range in days)) return undefined;
+  return new Date(today.getTime() - (days[range] ?? 0) * 24 * 60 * 60 * 1000);
+}
 
 type Source = { get(name: string): string | null | undefined };
 
@@ -40,15 +68,23 @@ export function parseDay(value: string | undefined, endOfDay = false): Date | un
   return d;
 }
 
-export function parseAuditFilters(src: Source): AuditFilters {
+export function parseAuditFilters(src: Source, now = new Date()): AuditFilters {
   const category = text(src, "category");
   const actor = text(src, "actorId");
+  const rawRange = text(src, "range");
+  const range = rawRange && RANGE_IDS.has(rawRange) ? (rawRange as AuditRange) : undefined;
+  const from = parseDay(text(src, "from"));
+  const to = parseDay(text(src, "to"), true);
+  const custom = Boolean(from || to);
   return {
     category: isAuditCategory(category) ? category : undefined,
     actorId: actor && actor !== "none" ? actor : undefined,
     noActor: actor === "none" || undefined,
-    from: parseDay(text(src, "from")),
-    to: parseDay(text(src, "to"), true),
+    // Typed dates count only with "Pick dates…" (or no period chosen, for
+    // old links); a quick period otherwise sets the start.
+    from: range && range !== "custom" ? rangeStart(range, now) : from,
+    to: range && range !== "custom" ? undefined : to,
+    range: range ?? (custom ? "custom" : undefined),
     q: text(src, "q"),
     targetType: text(src, "targetType"),
     targetId: text(src, "targetId"),
@@ -68,7 +104,8 @@ export function buildAuditWhere(f: AuditFilters, opts: { ignoreCategory?: boolea
   }
   if (f.targetType) and.push({ targetType: f.targetType });
   if (f.targetId) and.push({ targetId: f.targetId });
-  if (f.action) and.push({ action: { contains: f.action, mode: "insensitive" } });
+  // Picked from a dropdown of the actions in the log, so an exact match.
+  if (f.action) and.push({ action: f.action });
   if (f.q) {
     const q = f.q;
     and.push({
@@ -89,11 +126,13 @@ export function buildAuditWhere(f: AuditFilters, opts: { ignoreCategory?: boolea
 
 /** The filters as URL query values, for links that keep the current view. */
 export function filtersToParams(f: AuditFilters, raw: { from?: string; to?: string }): Record<string, string | undefined> {
+  const custom = f.range === "custom";
   return {
     category: f.category,
     actorId: f.noActor ? "none" : f.actorId,
-    from: f.from ? raw.from : undefined,
-    to: f.to ? raw.to : undefined,
+    range: f.range,
+    from: custom && f.from ? raw.from : undefined,
+    to: custom && f.to ? raw.to : undefined,
     q: f.q,
     targetType: f.targetType,
     targetId: f.targetId,

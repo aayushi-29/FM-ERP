@@ -34,7 +34,7 @@ describe("categorizeAudit", () => {
 
   it("names actions in plain words", () => {
     expect(describeAuditAction("auth.sign_in_failed")).toBe("Failed sign-in");
-    expect(describeAuditAction("payment_claim.acknowledged")).toBe("Payment claim acknowledged");
+    expect(describeAuditAction("payment_claim.acknowledged")).toBe("Payment claim accepted");
   });
 });
 
@@ -47,7 +47,7 @@ describe("summarizeAuditDetails", () => {
   it("shows only what changed", () => {
     expect(
       summarizeAuditDetails("USER_UPDATED", { role: "ADMIN", active: true }, { role: "CLIENT", active: true })
-    ).toBe("role: ADMIN → CLIENT");
+    ).toBe("role: Admin → Client");
   });
   it("never shows password or hash fields", () => {
     const out = summarizeAuditDetails("x", null, { passwordHash: "$2a$12$abc", email: "a@b.com" });

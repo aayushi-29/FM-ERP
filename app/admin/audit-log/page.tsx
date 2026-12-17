@@ -6,8 +6,10 @@ import { Shell } from "@/app/components/shell";
 import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import { formatDateTime } from "@/lib/ui/format";
 import { AUDIT_CATEGORIES, auditCategoryLabel, describeAuditAction } from "@/lib/audit-categories";
-import { buildAuditWhere, filtersToParams, parseAuditFilters } from "@/lib/audit-query";
+import { AUDIT_RANGES, buildAuditWhere, filtersToParams, parseAuditFilters } from "@/lib/audit-query";
 import { summarizeAuditDetails } from "@/lib/audit-details";
+import { recordTypeLabel, resolveAuditTargets, shortId, targetKey } from "@/lib/audit-targets";
+import { AutoSubmitSelect } from "./auto-submit-select";
 import "../admin.css";
 
 export const metadata: Metadata = { title: "Audit Log" };
@@ -55,7 +57,10 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Sea
   const where = buildAuditWhere(filters);
   const params = filtersToParams(filters, { from: first(searchParams.from), to: first(searchParams.to) });
 
-  const [entries, total, byCategory, people] = await Promise.all([
+  // The record-type and action dropdowns list what exists in the chosen area.
+  const optionsWhere = buildAuditWhere({ category: filters.category });
+
+  const [entries, total, byCategory, people, byType, byAction] = await Promise.all([
     prisma.auditLog.findMany({
       where,
       include: { actor: { select: { id: true, name: true, email: true, deletedAt: true } } },
@@ -73,12 +78,39 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Sea
       select: { id: true, name: true, email: true, deletedAt: true },
       orderBy: { name: "asc" },
     }),
+    prisma.auditLog.groupBy({ by: ["targetType"], where: optionsWhere, _count: { _all: true } }),
+    prisma.auditLog.groupBy({ by: ["action"], where: optionsWhere, _count: { _all: true } }),
   ]);
+
+  const targets = await resolveAuditTargets(entries);
+  const typeOptions = byType
+    .filter((r) => r.targetType !== "Auth")
+    .map((r) => ({ value: r.targetType, label: recordTypeLabel(r.targetType), n: r._count._all }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  if (filters.targetType && !typeOptions.some((o) => o.value === filters.targetType)) {
+    typeOptions.push({ value: filters.targetType, label: recordTypeLabel(filters.targetType), n: 0 });
+  }
+  const actionOptions = byAction
+    .map((r) => ({ value: r.action, label: describeAuditAction(r.action), n: r._count._all }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  if (filters.action && !actionOptions.some((o) => o.value === filters.action)) {
+    actionOptions.push({ value: filters.action, label: describeAuditAction(filters.action), n: 0 });
+  }
+
+  // When the view is narrowed to one record ("History of …"), name it.
+  let focusLabel: string | null = null;
+  if (filters.targetType && filters.targetId) {
+    const key = targetKey(filters.targetType, filters.targetId);
+    focusLabel =
+      targets.get(key) ??
+      (await resolveAuditTargets([{ targetType: filters.targetType, targetId: filters.targetId, before: null, after: null }])).get(key) ??
+      shortId(filters.targetId);
+  }
 
   const counts = new Map(byCategory.map((row) => [row.category, row._count._all]));
   const allCount = byCategory.reduce((sum, row) => sum + row._count._all, 0);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const filtered = Object.entries(params).some(([k, v]) => k !== "category" && Boolean(v));
+  const filtered = Object.values(params).some(Boolean);
 
   return (
     <Shell user={user}>
@@ -88,78 +120,110 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Sea
         <p>Every sign-in and every sensitive change, sorted by area. Read-only: nothing here can be edited or deleted.</p>
       </div>
 
-      <nav className="fm-chip-row" aria-label="Log categories">
-        <Link
-          href={buildHref(params, { category: undefined, page: undefined })}
-          className={!filters.category ? "fm-chip fm-chip-active" : "fm-chip"}
-          aria-current={!filters.category ? "page" : undefined}
-        >
-          All <span className="fm-chip-count">{allCount}</span>
-        </Link>
-        {AUDIT_CATEGORIES.map((c) => {
-          const active = filters.category === c.id;
-          const n = counts.get(c.id) ?? 0;
-          if (c.id === "other" && n === 0 && !active) return null;
-          return (
-            <Link
-              key={c.id}
-              href={buildHref(params, { category: c.id, page: undefined })}
-              className={active ? "fm-chip fm-chip-active" : "fm-chip"}
-              aria-current={active ? "page" : undefined}
-            >
-              {c.label} <span className="fm-chip-count">{n}</span>
-            </Link>
-          );
-        })}
-      </nav>
-
-      <form method="get" action="/admin/audit-log" className="fm-list-toolbar glass glass-sm" role="search">
-        {filters.category ? <input type="hidden" name="category" value={filters.category} /> : null}
-        <label className="fm-sr-only" htmlFor="audit-q">
-          Search
+      <form method="get" action="/admin/audit-log" className="fm-list-toolbar fm-audit-filters glass glass-sm" role="search">
+        <label className="fm-audit-field">
+          <span>Area</span>
+          <AutoSubmitSelect name="category" defaultValue={filters.category ?? ""}>
+            <option value="">All areas ({allCount})</option>
+            {AUDIT_CATEGORIES.map((c) => {
+              const n = counts.get(c.id) ?? 0;
+              if (c.id === "other" && n === 0 && filters.category !== c.id) return null;
+              return (
+                <option key={c.id} value={c.id}>
+                  {c.label} ({n})
+                </option>
+              );
+            })}
+          </AutoSubmitSelect>
         </label>
-        <input
-          id="audit-q"
-          type="search"
-          name="q"
-          defaultValue={filters.q ?? ""}
-          placeholder="Search action, person, email or record…"
-          autoComplete="off"
-        />
-        <label className="fm-sr-only" htmlFor="audit-actor">
-          Person
+        <label className="fm-audit-field">
+          <span>Person</span>
+          <AutoSubmitSelect name="actorId" defaultValue={params.actorId ?? ""}>
+            <option value="">Everyone</option>
+            <option value="none">No account (unknown email)</option>
+            {people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+                {p.deletedAt ? " (deleted)" : ` · ${p.email}`}
+              </option>
+            ))}
+          </AutoSubmitSelect>
         </label>
-        <select id="audit-actor" name="actorId" defaultValue={params.actorId ?? ""}>
-          <option value="">Everyone</option>
-          <option value="none">No account (unknown email)</option>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-              {p.deletedAt ? " (deleted)" : ` · ${p.email}`}
-            </option>
-          ))}
-        </select>
-        <label className="fm-audit-date">
-          From
-          <input type="date" name="from" defaultValue={params.from ?? ""} />
+        <label className="fm-audit-field">
+          <span>Record type</span>
+          <AutoSubmitSelect name="targetType" defaultValue={filters.targetType ?? ""}>
+            <option value="">All records</option>
+            {typeOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label} ({o.n})
+              </option>
+            ))}
+          </AutoSubmitSelect>
         </label>
-        <label className="fm-audit-date">
-          To
-          <input type="date" name="to" defaultValue={params.to ?? ""} />
+        <label className="fm-audit-field">
+          <span>Action</span>
+          <AutoSubmitSelect name="action" defaultValue={filters.action ?? ""}>
+            <option value="">All actions</option>
+            {actionOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label} ({o.n})
+              </option>
+            ))}
+          </AutoSubmitSelect>
         </label>
-        {filters.targetType ? <input type="hidden" name="targetType" value={filters.targetType} /> : null}
-        {filters.targetId ? <input type="hidden" name="targetId" value={filters.targetId} /> : null}
-        {filters.action ? <input type="hidden" name="action" value={filters.action} /> : null}
-        <button type="submit">Filter</button>
-        {filtered ? (
-          <Link href={buildHref({ category: filters.category })} className="fm-list-toolbar-clear">
-            Clear
-          </Link>
+        <label className="fm-audit-field">
+          <span>When</span>
+          <AutoSubmitSelect name="range" defaultValue={filters.range ?? ""}>
+            <option value="">Any time</option>
+            {AUDIT_RANGES.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </AutoSubmitSelect>
+        </label>
+        {filters.range === "custom" ? (
+          <>
+            <label className="fm-audit-field">
+              <span>From</span>
+              <input type="date" name="from" defaultValue={params.from ?? ""} />
+            </label>
+            <label className="fm-audit-field">
+              <span>To</span>
+              <input type="date" name="to" defaultValue={params.to ?? ""} />
+            </label>
+          </>
         ) : null}
-        <span className="fm-list-toolbar-count" aria-live="polite">
-          {total} {total === 1 ? "entry" : "entries"}
-        </span>
+        <label className="fm-audit-field fm-audit-search">
+          <span>Search</span>
+          <input
+            type="search"
+            name="q"
+            defaultValue={filters.q ?? ""}
+            placeholder="Person, email or action…"
+            autoComplete="off"
+          />
+        </label>
+        {filters.targetId ? <input type="hidden" name="targetId" value={filters.targetId} /> : null}
+        <div className="fm-audit-actions">
+          <button type="submit">Filter</button>
+          {filtered ? (
+            <Link href="/admin/audit-log" className="fm-list-toolbar-clear">
+              Clear all
+            </Link>
+          ) : null}
+          <span className="fm-list-toolbar-count" aria-live="polite">
+            {total} {total === 1 ? "entry" : "entries"}
+          </span>
+        </div>
       </form>
+
+      {focusLabel ? (
+        <p className="fm-audit-focus">
+          Showing the history of {recordTypeLabel(filters.targetType ?? "").toLowerCase()} <strong>{focusLabel}</strong>.{" "}
+          <Link href={buildHref(params, { targetId: undefined, page: undefined })}>Show all records</Link>
+        </p>
+      ) : null}
 
       <section className="fm-table-card">
         <div className="fm-table-scroll">
@@ -201,10 +265,21 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Sea
                       </td>
                       <td>
                         <span className={failed ? "fm-text-danger" : undefined}>{describeAuditAction(e.action)}</span>
-                        <span className="fm-li-meta">
-                          {e.targetType}
-                          {e.targetId && e.targetId !== "unknown" ? ` · ${e.targetId}` : ""}
-                        </span>
+                        {/* A sign-in's record is the person in the Who column already. */}
+                        {!e.action.startsWith("auth.") && e.targetType !== "Auth" && e.targetId && e.targetId !== "unknown" ? (
+                          <span className="fm-li-meta">
+                            {recordTypeLabel(e.targetType)}:{" "}
+                            <Link
+                              href={buildHref(
+                                { category: params.category },
+                                { targetType: e.targetType, targetId: e.targetId },
+                              )}
+                              title="Show everything that happened to this record"
+                            >
+                              {targets.get(targetKey(e.targetType, e.targetId)) ?? shortId(e.targetId)}
+                            </Link>
+                          </span>
+                        ) : null}
                       </td>
                       <td className="fm-audit-details">{summarizeAuditDetails(e.action, e.before, e.after)}</td>
                     </tr>

@@ -2,63 +2,63 @@
    marker. Kept in its own file (imported by those two pages) rather than
    appended to globals.css, which other work on this branch also edits. */
 
-.fm-chip-row {
+/* Filters: a row of labelled dropdowns that wraps on narrow screens. */
+.fm-audit-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.fm-audit-field {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 4px 0 14px;
-}
-
-.fm-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: var(--surface, #fffbf6);
-  border: 1px solid var(--line, rgba(90, 70, 40, 0.14));
-  color: var(--fm-text);
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.fm-chip:hover {
-  background: var(--surface-2, #f6efe5);
-  border-color: var(--field-border, #9a8a76);
-}
-
-.fm-chip-active,
-.fm-chip-active:hover {
-  background: var(--fm-ink-black, #241f1a);
-  border-color: var(--fm-ink-black, #241f1a);
-  color: #fffbf6;
-}
-
-.fm-chip-count {
-  min-width: 22px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(90, 70, 40, 0.1);
-  font-size: 0.75rem;
-  text-align: center;
-}
-
-.fm-chip-active .fm-chip-count {
-  background: rgba(255, 251, 246, 0.2);
-}
-
-.fm-audit-date {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.82rem;
+  flex-direction: column;
+  gap: 4px;
   margin: 0;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--fm-text-muted);
 }
 
-.fm-audit-date input {
-  width: auto;
+.fm-list-toolbar .fm-audit-field select,
+.fm-list-toolbar .fm-audit-field input {
+  width: 100%;
+  min-width: 0;
+  flex: none;
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--fm-text);
+}
+
+.fm-audit-search {
+  grid-column: span 2;
+}
+
+.fm-audit-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fm-audit-focus {
+  margin: -6px 0 14px;
+  font-size: 0.88rem;
+}
+
+.fm-audit-focus a {
+  margin-left: 4px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .fm-audit-search {
+    grid-column: 1 / -1;
+  }
 }
 
 .fm-audit-when {
