@@ -9,7 +9,8 @@ import { Shell } from "@/app/components/shell";
 import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import { formatDate, formatMoney, formatNumber, statusLabel } from "@/lib/ui/format";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const costSheet = await prisma.costSheet.findUnique({
     where: { id: params.id },
     select: { formulationVersion: { select: { versionNumber: true, formulation: { select: { name: true } } } } },
@@ -21,7 +22,8 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   };
 }
 
-export default async function CostSheetDetailPage({ params }: { params: { id: string } }) {
+export default async function CostSheetDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUserOrRedirect();
   if (!canReadCosting(user.role)) redirect("/forbidden");
 

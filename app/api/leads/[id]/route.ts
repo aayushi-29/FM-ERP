@@ -6,7 +6,8 @@ import { logAudit } from "@/lib/audit";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse, ValidationError } from "@/lib/api/respond";
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireRole(["ADMIN", "PROJECT_LEAD"]);
     const lead = await prisma.lead.findUnique({ where: { id: params.id } });
@@ -28,7 +29,8 @@ const updateLeadSchema = z.object({
   notes: z.string().max(4000).optional(),
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

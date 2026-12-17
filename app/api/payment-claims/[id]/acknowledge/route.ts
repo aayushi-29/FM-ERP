@@ -12,7 +12,8 @@ import { errorResponse, ValidationError } from "@/lib/api/respond";
 // Admin-only, same as every other write on Invoices/payments. Creates the
 // real, verified Payment from the claimed details — exactly as if Admin
 // had recorded+verified it manually — and sets the claim to ACKNOWLEDGED.
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

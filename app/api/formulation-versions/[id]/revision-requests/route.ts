@@ -15,7 +15,8 @@ import { errorResponse, ValidationError } from "@/lib/api/respond";
 // version N+1 and can link back here. Any role with project access may
 // read the list (internal roles want to see what's been asked for, not
 // just the Client who filed it).
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireUser();
     const projectId = assertFound(await getProjectIdForFormulationVersion(params.id), "Not found");
@@ -45,7 +46,8 @@ const createRevisionRequestSchema = z.object({
   notes: z.string().min(1).max(4000),
 });
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

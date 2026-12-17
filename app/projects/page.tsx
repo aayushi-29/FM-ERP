@@ -13,7 +13,10 @@ const PROJECT_STATUSES = ["ACTIVE", "ON_HOLD", "COMPLETED", "CANCELLED"] as cons
 
 export const metadata: Metadata = { title: "Projects" };
 
-export default async function ProjectsPage({ searchParams }: { searchParams: { q?: string | string[]; status?: string | string[] } }) {
+export default async function ProjectsPage(
+  props: { searchParams: Promise<{ q?: string | string[]; status?: string | string[] }> }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireUserOrRedirect();
   const visible = await getVisibleProjectIds(user);
   const q = param(searchParams.q);

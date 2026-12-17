@@ -17,7 +17,10 @@ export const metadata: Metadata = { title: "Leads" };
 // interpretation flag in app/api/leads/route.ts for why there's no
 // per-lead scoping here (a Lead predates any ClientOrganization/Project
 // to scope by). Internal tooling, not the final themed UI.
-export default async function LeadsPage({ searchParams }: { searchParams: { q?: string | string[]; status?: string | string[] } }) {
+export default async function LeadsPage(
+  props: { searchParams: Promise<{ q?: string | string[]; status?: string | string[] }> }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireRoleOrRedirect(["ADMIN", "PROJECT_LEAD"]);
 
   const q = param(searchParams.q);

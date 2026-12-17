@@ -14,12 +14,14 @@ import { Shell } from "@/app/components/shell";
 import { formatDate, formatMoney, statusLabel } from "@/lib/ui/format";
 import { StatusBadge } from "@/app/components/status-badge";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const project = await prisma.project.findUnique({ where: { id: params.id }, select: { name: true } });
   return { title: project?.name ?? "Project" };
 }
 
-export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
+export default async function ProjectDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUserOrRedirect();
   await assertProjectAccessOrRedirect(user, params.id);
 

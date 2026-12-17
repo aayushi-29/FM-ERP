@@ -609,8 +609,8 @@ around existing code:
 - Sessions are DB-backed (`Session` model), not JWTs, specifically so an
   offboarded user's access can be revoked immediately by deleting their
   session rows (Decision #9) — a stateless token can't be revoked that way.
-- `middleware.ts` is intentionally not used for auth: Prisma needs the
-  Node.js runtime, and Next.js Edge middleware can't call it directly. Every
+- `proxy.ts` (called `middleware.ts` before Next.js 16) is intentionally not
+  used for auth; it only sets the per-request CSP. Every
   protected page/route calls `requireUser`/`requireRole` itself instead —
   slightly more boilerplate, but nothing is protected "by accident" either.
 - Baseline security items addressed now rather than deferred to Phase 4:

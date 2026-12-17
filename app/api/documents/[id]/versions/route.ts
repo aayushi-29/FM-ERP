@@ -18,7 +18,8 @@ import { checkUploadContents } from "@/lib/security/file-type";
 // project can post a corrected TECHNICAL_SPEC, not only the one who
 // uploaded v1, mirroring how the matrix grants the right by role+type,
 // not by record ownership.
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

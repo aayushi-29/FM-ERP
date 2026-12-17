@@ -21,11 +21,12 @@ export const metadata: Metadata = { title: "Uploads" };
 // photos and records) and ingredient COA images. The role check below and
 // the one in app/api/admin/uploads/[kind]/[id]/route.ts are the only gates:
 // no other role can open this page or its files.
-export default async function UploadsPage({
-  searchParams,
-}: {
-  searchParams: Record<string, string | string[] | undefined>;
-}) {
+export default async function UploadsPage(
+  props: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireRoleOrRedirect(["ADMIN"]);
   const filters = parseUploadFilters(searchParams);
 

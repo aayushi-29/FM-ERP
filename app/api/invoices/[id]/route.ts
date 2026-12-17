@@ -7,7 +7,8 @@ import { logAudit } from "@/lib/audit";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse } from "@/lib/api/respond";
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireUser();
     if (!canReadInvoices(user.role)) throw new ForbiddenError("Not permitted");
@@ -44,7 +45,8 @@ const updateSchema = z.object({
   action: z.enum(["SEND", "CANCEL"]),
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

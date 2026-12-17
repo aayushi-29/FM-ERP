@@ -12,12 +12,14 @@ import { StatusBadge } from "@/app/components/status-badge";
 import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import { formatDate } from "@/lib/ui/format";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const lead = await prisma.lead.findUnique({ where: { id: params.id }, select: { companyName: true } });
   return { title: lead?.companyName ?? "Lead" };
 }
 
-export default async function LeadDetailPage({ params }: { params: { id: string } }) {
+export default async function LeadDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireRoleOrRedirect(["ADMIN", "PROJECT_LEAD"]);
 
   const lead = await prisma.lead.findUnique({ where: { id: params.id } });

@@ -12,12 +12,14 @@ import { Breadcrumbs } from "@/app/components/breadcrumbs";
 
 // Display-only lookup for the browser tab title — not an access check
 // (the page body below still enforces that via assertClientOrgAccessOrRedirect).
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const client = await prisma.clientOrganization.findUnique({ where: { id: params.id }, select: { name: true } });
   return { title: client?.name ?? "Client" };
 }
 
-export default async function ClientDetailPage({ params }: { params: { id: string } }) {
+export default async function ClientDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireRoleOrRedirect(["ADMIN", "PROJECT_LEAD"]);
   await assertClientOrgAccessOrRedirect(user, params.id);
 

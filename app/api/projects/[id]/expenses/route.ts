@@ -9,7 +9,8 @@ import { errorResponse } from "@/lib/api/respond";
 
 // Treated as part of the Costing module (baseline has no separate
 // "Expenses" row) — same Admin-manage / Project-Lead-read split.
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireUser();
     if (!canReadCosting(user.role)) throw new ForbiddenError("Not permitted");
@@ -36,7 +37,8 @@ const createExpenseSchema = z.object({
   incurredAt: z.string().datetime().optional(),
 });
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

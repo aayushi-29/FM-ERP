@@ -13,7 +13,8 @@ import { assertFirstSampleExists } from "@/lib/payments/stage-gates";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse, ValidationError } from "@/lib/api/respond";
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireUser();
     if (!canReadInvoices(user.role)) throw new ForbiddenError("Not permitted");
@@ -60,7 +61,8 @@ const createInvoiceSchema = z.object({
   lines: z.array(lineSchema).min(1),
 });
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

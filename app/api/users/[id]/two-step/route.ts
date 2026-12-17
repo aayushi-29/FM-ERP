@@ -10,7 +10,8 @@ import { errorResponse } from "@/lib/api/respond";
 // for an admin who lost both their phone and their backup codes. They sign
 // in with the password and can set two-step up again. All their sessions
 // end, and the reset is in the audit log.
-export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

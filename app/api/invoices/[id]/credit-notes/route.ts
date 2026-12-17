@@ -20,7 +20,8 @@ const createCreditNoteSchema = z.object({
 // derivation, which nets credit notes against the invoice amount) without
 // ever editing the original invoice total — the original number a client
 // was sent stays intact and explainable.
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

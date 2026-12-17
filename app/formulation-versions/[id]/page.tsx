@@ -4,7 +4,8 @@ import { requireUserOrRedirect, assertProjectAccessOrRedirect } from "@/lib/auth
 import { prisma } from "@/lib/prisma";
 import { getProjectIdForFormulationVersion, CLIENT_SAFE_VERSION_SELECT } from "@/lib/npd/scope";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const version = await prisma.formulationVersion.findUnique({
     where: { id: params.id },
     select: { versionNumber: true, formulation: { select: { name: true } } },
@@ -22,7 +23,8 @@ import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import { StatusBadge } from "@/app/components/status-badge";
 import { formatDate, statusLabel } from "@/lib/ui/format";
 
-export default async function FormulationVersionPage({ params }: { params: { id: string } }) {
+export default async function FormulationVersionPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUserOrRedirect();
 
   const projectId = await getProjectIdForFormulationVersion(params.id);

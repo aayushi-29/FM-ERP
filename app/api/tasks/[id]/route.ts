@@ -23,7 +23,8 @@ const fullUpdateSchema = z.object({
 // reassign it, or touch anyone else's task.
 const selfStatusSchema = z.object({ status: z.enum(TASK_STATUS_VALUES) });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

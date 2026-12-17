@@ -8,7 +8,8 @@ import { errorResponse } from "@/lib/api/respond";
 // Removes the join row only — never the underlying Document, which may
 // still be referenced elsewhere or simply belongs to the project
 // independent of this trial. Same write rule as creating the attachment.
-export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

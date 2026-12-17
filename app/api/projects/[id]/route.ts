@@ -11,7 +11,8 @@ import { assertNoLaterDueDatesThan } from "@/lib/projects/due-date";
 import { assertFinalPaymentVerified } from "@/lib/payments/stage-gates";
 import { notify } from "@/lib/notifications";
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireUser();
     await assertProjectAccess(user, params.id);
@@ -56,7 +57,8 @@ const updateProjectSchema = z.object({
   targetDate: z.string().datetime().nullable().optional(),
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

@@ -14,7 +14,8 @@ import { errorResponse } from "@/lib/api/respond";
 // into recording, so a bank-transfer entry that turns out to be wrong can
 // sit as recorded-but-unverified without a second person's say-so, instead
 // of being trusted the moment it's typed in.
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

@@ -22,7 +22,8 @@ const createPaymentSchema = z.object({
 // is Admin's row alone) — a Client sees their payment status but never
 // reports their own payment, since that would let an unverified claim
 // change what the system shows as paid.
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

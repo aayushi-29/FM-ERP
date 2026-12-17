@@ -34,7 +34,7 @@ vi.mock("@/lib/prisma", () => ({
 const { GET } = await import("@/app/api/admin/uploads/[kind]/[id]/route");
 
 function call(kind: string, id: string, query = "") {
-  return GET(new Request(`http://localhost/api/admin/uploads/${kind}/${id}${query}`), { params: { kind, id } });
+  return GET(new Request(`http://localhost/api/admin/uploads/${kind}/${id}${query}`), { params: Promise.resolve({ kind, id }) });
 }
 
 describe("GET /api/admin/uploads/[kind]/[id]", () => {

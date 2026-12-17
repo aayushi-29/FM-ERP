@@ -27,7 +27,8 @@ import { errorResponse } from "@/lib/api/respond";
 // restricted to the conducting executive, narrow the GET handler's `where`
 // clause to add `conductedById: actor.role === "NPD_EXECUTIVE" ? actor.id
 // : undefined`.
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireRole(["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE"]);
     const projectId = assertFound(await getProjectIdForFormulationVersion(params.id), "Not found");
@@ -56,7 +57,8 @@ const createTrialSchema = z.object({
   conductedById: z.string().cuid().optional(),
 });
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

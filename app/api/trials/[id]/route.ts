@@ -6,7 +6,8 @@ import { getProjectIdForTrial, assertFound } from "@/lib/npd/scope";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse } from "@/lib/api/respond";
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireRole(["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE"]);
     const projectId = assertFound(await getProjectIdForTrial(params.id), "Not found");
@@ -33,7 +34,8 @@ const updateTrialSchema = z.object({
   quantityConsumed: z.string().regex(/^\d+(\.\d+)?$/).nullable().optional(),
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

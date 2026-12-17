@@ -11,7 +11,8 @@ const updateOrgSchema = z.object({
   name: z.string().min(1).max(200),
 });
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireRole(["ADMIN", "PROJECT_LEAD"]);
     await assertClientOrgAccess(user, params.id);
@@ -33,7 +34,8 @@ export async function GET(_request: Request, { params }: { params: { id: string 
 
 // Renaming the org itself stays Admin-only, unlike contacts below —
 // see the note in lib/crm/scope.ts on why that line is drawn there.
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

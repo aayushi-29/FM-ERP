@@ -4,7 +4,8 @@ import { requireUserOrRedirect, assertProjectAccessOrRedirect } from "@/lib/auth
 import { prisma } from "@/lib/prisma";
 import { canReadInvoices, canManageInvoices, isInvoiceVisibleToClient } from "@/lib/costing/scope";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const invoice = await prisma.invoice.findUnique({ where: { id: params.id }, select: { invoiceNumber: true } });
   return { title: invoice?.invoiceNumber ?? "Invoice" };
 }
@@ -16,7 +17,8 @@ import { StatusBadge } from "@/app/components/status-badge";
 import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import { formatDate, formatMoney } from "@/lib/ui/format";
 
-export default async function InvoiceDetailPage({ params }: { params: { id: string } }) {
+export default async function InvoiceDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUserOrRedirect();
   if (!canReadInvoices(user.role)) redirect("/forbidden");
 

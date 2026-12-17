@@ -23,7 +23,8 @@ const reviseSchema = z.object({
 // *latest* version of a formulation — revising an old, superseded version
 // would create a confusing branch, so this requires the version passed in
 // to have no nextVersions yet.
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

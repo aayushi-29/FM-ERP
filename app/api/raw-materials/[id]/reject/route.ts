@@ -19,7 +19,8 @@ const rejectSchema = z.object({
 // benefit from the record staying visible with its reason), but it's
 // still blocked from ingredient-line use the same as PENDING (the
 // ingredient-lines route only allows APPROVED).
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

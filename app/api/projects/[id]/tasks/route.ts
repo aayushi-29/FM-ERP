@@ -12,7 +12,8 @@ import { errorResponse } from "@/lib/api/respond";
 // (baseline §4: Client's row is "own projects; approved fields", and tasks
 // aren't an approved field — see lib/projects/scope.ts for the same call
 // on the Project read itself).
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireRole(["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE"]);
     await assertProjectAccess(user, params.id);
@@ -49,7 +50,8 @@ const createTaskSchema = z.object({
 // Admin / Project Lead only (baseline §4: Project Lead "manages tasks";
 // NPD Executive's row only gives it "assigned tasks/projects" — read and
 // self-update, not creation. See PATCH in [id]/route.ts for that boundary.
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

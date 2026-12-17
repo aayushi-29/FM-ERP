@@ -38,11 +38,12 @@ const CATEGORY_TABS = [
   { value: "PACKAGING", label: "Packaging" },
 ] as const;
 
-export default async function RawMaterialsPage({
-  searchParams,
-}: {
-  searchParams?: { category?: string };
-}) {
+export default async function RawMaterialsPage(
+  props: {
+    searchParams?: Promise<{ category?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireRoleOrRedirect(["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE"]);
   const canManage = canManageInventory(user.role);
   // 29 Oct 2026 (fourth pass): materials-approval workflow.

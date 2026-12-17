@@ -10,7 +10,8 @@ import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import { formatDate } from "@/lib/ui/format";
 import type { Metadata } from "next";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const project = await prisma.project.findUnique({ where: { id: params.id }, select: { name: true } });
   return { title: project ? `Products — ${project.name}` : "Products" };
 }
@@ -19,7 +20,8 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
 // Formulations have no Client row at all — their only NPD visibility is a
 // single approved formulation version's summary, reached via a link shared
 // elsewhere, not this listing).
-export default async function ProductsPage({ params }: { params: { id: string } }) {
+export default async function ProductsPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUserOrRedirect();
   if (user.role === "CLIENT") redirect("/forbidden");
   await assertProjectAccessOrRedirect(user, params.id);

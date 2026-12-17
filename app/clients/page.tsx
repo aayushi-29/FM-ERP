@@ -12,7 +12,8 @@ export const metadata: Metadata = { title: "Clients" };
 
 // Admin: full access. Project Lead: only orgs they're assigned to via a
 // project (see lib/crm/scope.ts). Internal tooling, not the final themed UI.
-export default async function ClientsPage({ searchParams }: { searchParams: { q?: string | string[] } }) {
+export default async function ClientsPage(props: { searchParams: Promise<{ q?: string | string[] }> }) {
+  const searchParams = await props.searchParams;
   const user = await requireRoleOrRedirect(["ADMIN", "PROJECT_LEAD"]);
   const visible = await getVisibleClientOrgIds(user);
   const q = param(searchParams.q);

@@ -10,12 +10,14 @@ import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import type { Metadata } from "next";
 import { formatDate } from "@/lib/ui/format";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const product = await prisma.product.findUnique({ where: { id: params.id }, select: { name: true } });
   return { title: product?.name ?? "Product" };
 }
 
-export default async function ProductDetailPage({ params }: { params: { id: string } }) {
+export default async function ProductDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUserOrRedirect();
   if (user.role === "CLIENT") redirect("/forbidden");
 

@@ -49,7 +49,8 @@ async function assertInvariants(tx: Prisma.TransactionClient) {
   if (activeAdmins === 0) throw new InvariantError("Can't remove the last active Admin");
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
@@ -165,7 +166,8 @@ function isForeignKeyBlock(err: unknown): boolean {
 // deleted, deactivated, signed out everywhere, can't sign in (the password
 // is replaced with something that can never match) and its email is freed
 // so a new account can use it later. The audit entry keeps the old email.
-export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

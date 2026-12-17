@@ -17,7 +17,8 @@ const DOCUMENT_TYPES = ["CONTRACT", "TECHNICAL_SPEC", "FORMULATION_SUMMARY", "TR
 // recipe" — so visibility, not role, is what gates a *read*). Client only
 // ever sees CLIENT_VISIBLE rows; everyone else sees everything in a
 // project they're assigned to.
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireUser();
     await assertProjectAccess(user, params.id);
@@ -57,7 +58,8 @@ const metaSchema = z.object({
   visibility: z.enum(["INTERNAL_ONLY", "CLIENT_VISIBLE"]).optional(),
 });
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

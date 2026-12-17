@@ -8,7 +8,7 @@ import type { FileStorage } from "./index";
 // this module generated itself (see app/api/projects/[id]/documents —
 // cuid + a slugified filename), never taken from user input directly, so
 // there's no path-traversal surface from an attacker-chosen key.
-const ROOT = path.resolve(process.env.FILE_STORAGE_LOCAL_DIR || path.join(process.cwd(), "storage"));
+const ROOT = path.resolve(/*turbopackIgnore: true*/ process.env.FILE_STORAGE_LOCAL_DIR || path.join(process.cwd(), "storage"));
 
 function resolveKey(key: string): string {
   const full = path.resolve(ROOT, key);
@@ -22,13 +22,16 @@ function resolveKey(key: string): string {
   return full;
 }
 
+// The turbopackIgnore comments stop Next 16's build from bundling the
+// whole project into the server output because of these dynamic paths;
+// this driver is only for local development.
 export const localFileStorage: FileStorage = {
   async save(key, data) {
     const full = resolveKey(key);
-    await fs.mkdir(path.dirname(full), { recursive: true });
-    await fs.writeFile(full, data);
+    await fs.mkdir(/*turbopackIgnore: true*/ path.dirname(full), { recursive: true });
+    await fs.writeFile(/*turbopackIgnore: true*/ full, data);
   },
   async read(key) {
-    return fs.readFile(resolveKey(key));
+    return fs.readFile(/*turbopackIgnore: true*/ resolveKey(key));
   },
 };

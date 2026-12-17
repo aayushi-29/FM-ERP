@@ -16,7 +16,11 @@ const schema = z.object({
   note: z.string().max(500).optional(),
 });
 
-export async function POST(request: Request, { params }: { params: { id: string; batchId: string } }) {
+export async function POST(
+  request: Request,
+  props: { params: Promise<{ id: string; batchId: string }> }
+) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

@@ -20,7 +20,8 @@ import { isUploadKind, sniffImageMime } from "@/lib/admin/uploads";
 //    of thumbnails would add dozens of rows per visit).
 //  - ?download=1: always a download, and audited exactly like the existing
 //    download routes.
-export async function GET(request: Request, { params }: { params: { kind: string; id: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ kind: string; id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireRole(["ADMIN"]);
 

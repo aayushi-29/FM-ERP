@@ -23,7 +23,8 @@ const createClaimSchema = z.object({
 // never creates a Payment — see lib/payments/claims.ts and
 // docs/decisions.md. Admin's acknowledge/reject on the claim is the only
 // thing that produces a real, system-of-record effect.
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

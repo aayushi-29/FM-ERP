@@ -20,7 +20,8 @@ const schema = z.object({
   targetStock: z.string().regex(/^\d+(\.\d+)?$/, "Enter a plain number, e.g. 12 or 12.5"),
 });
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

@@ -14,7 +14,8 @@ const schema = z.object({ reason: z.string().min(1).max(500) });
 
 // Admin-only. Rejecting does NOT create a Payment or change Invoice.status
 // — the claim stays visible to the Client with the reason attached.
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

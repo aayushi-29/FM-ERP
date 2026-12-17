@@ -11,7 +11,8 @@ import { errorResponse } from "@/lib/api/respond";
 // their only NPD visibility is a single approved formulation version's
 // summary (lib/npd/scope.ts), reached through its own route, not a product
 // listing.
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireRole(["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE"]);
     await assertProjectAccess(user, params.id);
@@ -37,7 +38,8 @@ export async function GET(_request: Request, { params }: { params: { id: string 
 // "create" (see lib/npd/scope.ts).
 const createProductSchema = z.object({ name: z.string().min(1).max(200) });
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

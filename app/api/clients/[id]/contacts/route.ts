@@ -16,7 +16,8 @@ const createContactSchema = z.object({
 
 // Contacts are the one CRM sub-resource a scoped Project Lead can manage,
 // not just read — see lib/crm/scope.ts for why.
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });

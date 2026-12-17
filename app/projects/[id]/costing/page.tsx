@@ -19,12 +19,14 @@ import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import { formatDate, formatMoney, statusLabel } from "@/lib/ui/format";
 import type { Metadata } from "next";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const project = await prisma.project.findUnique({ where: { id: params.id }, select: { name: true } });
   return { title: project ? `Costing — ${project.name}` : "Costing & Invoicing" };
 }
 
-export default async function CostingPage({ params }: { params: { id: string } }) {
+export default async function CostingPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUserOrRedirect();
   // NPD Executive has no row at all here (baseline §4: Costing "No access
   // by default", Invoices/payments "No access") — bounced before even

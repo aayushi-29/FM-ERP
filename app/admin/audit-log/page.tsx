@@ -48,7 +48,8 @@ function buildHref(params: Record<string, string | undefined>, overrides: Record
 // users, clients, projects, materials, finance, documents, privacy) with
 // filters for who, when and free text. Filters are plain GET query params,
 // so a filtered view is a bookmarkable URL.
-export default async function AuditLogPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function AuditLogPage(props: { searchParams: Promise<SearchParams> }) {
+  const searchParams = await props.searchParams;
   const user = await requireRoleOrRedirect(["ADMIN"]);
 
   const source = { get: (k: string) => first(searchParams[k]) ?? null };

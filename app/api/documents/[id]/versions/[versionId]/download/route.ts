@@ -13,8 +13,9 @@ import { attachmentDisposition } from "@/lib/http/content-disposition";
 // here: every byte served passes through this permission check first.
 export async function GET(
   _request: Request,
-  { params }: { params: { id: string; versionId: string } }
+  props: { params: Promise<{ id: string; versionId: string }> }
 ) {
+  const params = await props.params;
   try {
     const user = await requireUser();
 

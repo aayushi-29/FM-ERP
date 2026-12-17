@@ -23,11 +23,12 @@ const UNPAID: InvoiceStatus[] = ["SENT", "PARTIALLY_PAID"];
 // Costing & Invoicing page. Admin only: invoice amounts are hidden from
 // Project Leads and NPD Executives (lib/costing/scope.ts), and Clients
 // already see their own invoices on the Portal.
-export default async function InvoicesPage({
-  searchParams,
-}: {
-  searchParams: { q?: string | string[]; status?: string | string[] };
-}) {
+export default async function InvoicesPage(
+  props: {
+    searchParams: Promise<{ q?: string | string[]; status?: string | string[] }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await requireRoleOrRedirect(["ADMIN"]);
   const q = param(searchParams.q);
   const filter = pickStatus(param(searchParams.status), FILTERS);

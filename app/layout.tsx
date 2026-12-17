@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Reading headers() here is what makes this (and therefore every route
   // under it) opt into dynamic rendering instead of being prerendered as
-  // static HTML. That's required for the nonce-based CSP in middleware.ts:
+  // static HTML. That's required for the nonce-based CSP in proxy.ts:
   // a nonce is only valid for a single request, and a statically
   // prerendered page bakes its HTML (and whatever nonce was current at
   // build time) once, so a fresh per-request nonce can never match it.

@@ -8,12 +8,14 @@ import { Shell } from "@/app/components/shell";
 import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import type { Metadata } from "next";
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const project = await prisma.project.findUnique({ where: { id: params.id }, select: { name: true } });
   return { title: project ? `Documents — ${project.name}` : "Documents" };
 }
 
-export default async function DocumentsPage({ params }: { params: { id: string } }) {
+export default async function DocumentsPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUserOrRedirect();
   await assertProjectAccessOrRedirect(user, params.id);
 

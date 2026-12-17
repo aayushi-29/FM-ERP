@@ -9,7 +9,8 @@ import { attachmentDisposition } from "@/lib/http/content-disposition";
 
 // Mirrors app/api/documents/[id]/versions/[versionId]/download/route.ts's
 // pattern — authorize, then stream the bytes, no public URL shortcut.
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireUser();
     if (!canReadInventory(user.role)) throw new ForbiddenError("Not permitted");

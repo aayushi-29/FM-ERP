@@ -13,7 +13,8 @@ import { errorResponse } from "@/lib/api/respond";
 // at the role check below, not just scoped out), Client approve/reject
 // designated milestones — so Client needs read access here too, unlike
 // Tasks.
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireRole(["ADMIN", "PROJECT_LEAD", "CLIENT"]);
     await assertProjectAccess(user, params.id);
@@ -34,7 +35,8 @@ const createMilestoneSchema = z.object({
   dueDate: z.string().datetime().optional(),
 });
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
