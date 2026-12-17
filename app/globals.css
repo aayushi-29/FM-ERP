@@ -2236,3 +2236,62 @@ label { color: var(--fm-text); font-weight: 600; }
   background: var(--surface-2);
 }
 .fm-photo-dialog-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.85rem; }
+
+/* ---------------------------------------------------------------
+   Printable documents (invoice, cost sheet). Dec 2026.
+   The "Download PDF" button opens the browser print dialog; these
+   rules make the printed page carry only the document.
+   --------------------------------------------------------------- */
+.fm-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fm-print-page { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; position: relative; z-index: 1; }
+.fm-print-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap; margin-bottom: 16px;
+}
+.fm-print-sheet {
+  background: #fff; color: #1f1a14; border: 1px solid var(--line, #e6dccd);
+  border-radius: 12px; padding: 40px 44px; box-shadow: var(--shadow-2, 0 8px 24px rgba(0,0,0,.08));
+}
+.fm-print-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+  padding-bottom: 20px; border-bottom: 2px solid #a8804f; margin-bottom: 24px;
+}
+.fm-print-brand { display: flex; align-items: center; gap: 14px; }
+.fm-print-brand img { border-radius: 10px; }
+.fm-print-company { font-size: 1.15rem; font-weight: 700; }
+.fm-print-tag { color: #6e6457; font-size: .85rem; }
+.fm-print-title { text-align: right; }
+.fm-print-title h1 { margin: 0; font-size: 1.6rem; letter-spacing: .02em; text-transform: uppercase; }
+.fm-print-subtitle { color: #4a4238; margin-top: 4px; }
+.fm-print-meta {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px 24px; margin: 0 0 24px;
+}
+.fm-print-meta dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: #6e6457; }
+.fm-print-meta dd { margin: 2px 0 0; font-weight: 600; }
+.fm-print-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.fm-print-table th, .fm-print-table td { padding: 8px 10px; border-bottom: 1px solid #e6dccd; text-align: left; }
+.fm-print-table th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: #6e6457; background: #f8f2e8; }
+.fm-print-table .fm-num { text-align: right; }
+.fm-print-table tfoot td { border-bottom: none; color: #4a4238; }
+.fm-print-table tfoot .fm-print-total td { font-weight: 700; color: #1f1a14; border-top: 1px solid #cdbfa9; }
+.fm-print-section { margin-top: 28px; }
+.fm-print-section h2 { font-size: 1rem; margin: 0 0 10px; }
+.fm-print-foot { margin-top: 36px; padding-top: 12px; border-top: 1px solid #e6dccd; font-size: .8rem; color: #6e6457; text-align: center; }
+
+@media (max-width: 600px) {
+  .fm-print-sheet { padding: 22px 18px; }
+  .fm-print-head { flex-direction: column; }
+  .fm-print-title { text-align: left; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body { background: #fff !important; }
+  .fm-no-print, .fm-backdrop, .fm-toast-stack, .fm-shell-nav, .fm-footer,
+  .glass-cursor, [data-glass-cursor] { display: none !important; }
+  .fm-print-page { max-width: none; padding: 0; }
+  .fm-print-sheet { border: none; box-shadow: none; border-radius: 0; padding: 0; }
+  .fm-print-table tr { break-inside: avoid; }
+  a[href]::after { content: none !important; }
+}

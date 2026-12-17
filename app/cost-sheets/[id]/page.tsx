@@ -66,11 +66,16 @@ export default async function CostSheetDetailPage(props: { params: Promise<{ id:
           { label: title },
         ]}
       />
-      <div className="fm-page-head">
-        <h1>{title}</h1>
-        <p>
-          Cost sheet prepared by {costSheet.createdBy.name} on {formatDate(costSheet.createdAt)}
-        </p>
+      <div className="fm-page-head fm-page-head-row">
+        <div>
+          <h1>{title}</h1>
+          <p>
+            Cost sheet prepared by {costSheet.createdBy.name} on {formatDate(costSheet.createdAt)}
+          </p>
+        </div>
+        <Link href={`/cost-sheets/${costSheet.id}/print`} className="fm-btn fm-btn-ghost">
+          Download PDF
+        </Link>
       </div>
 
       <div className="fm-stat-row">

@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireUserOrRedirect, assertProjectAccessOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { canReadInvoices, canManageInvoices, isInvoiceVisibleToClient } from "@/lib/costing/scope";
@@ -71,7 +72,12 @@ export default async function InvoiceDetailPage(props: { params: Promise<{ id: s
             Prepared by {invoice.createdBy.name}
           </p>
         </div>
-        <StatusBadge status={invoice.status} />
+        <div className="fm-head-actions">
+          <StatusBadge status={invoice.status} />
+          <Link href={`/invoices/${invoice.id}/print`} className="fm-btn fm-btn-ghost">
+            Download PDF
+          </Link>
+        </div>
       </div>
 
       <div className="fm-stat-row">
