@@ -50,7 +50,7 @@ export default function PrivacyPolicyPage() {
 
       <h2>Cookies</h2>
       <p>
-        This platform sets exactly one cookie: <code>fm_session</code>, a first-party, strictly-necessary cookie
+        This platform sets exactly one cookie: <code>__Host-fm_session</code>, a first-party, strictly-necessary cookie
         that keeps you signed in. It is not used for advertising, cross-site tracking, or analytics, and no
         consent banner is shown for it, because strictly-necessary cookies are exempt from cookie-consent
         requirements under GDPR/ePrivacy and similar laws. If that ever changes — if any non-essential cookie,

@@ -21,6 +21,23 @@ export default function LoginPage() {
     }
   }, []);
 
+  // 17 Dec 2026: the session cookie is SameSite=Strict, so arriving from a
+  // link in an email or chat looks signed out for that first request and
+  // lands here. This same-site check sees the real session and goes on.
+  useEffect(() => {
+    const reason = new URLSearchParams(window.location.search).get("reason");
+    if (reason) return;
+    let cancelled = false;
+    fetch("/api/auth/activity", { method: "POST" })
+      .then((res) => {
+        if (res.ok && !cancelled) router.replace("/dashboard");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);

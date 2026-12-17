@@ -9,7 +9,14 @@ import { BACKGROUND_REQUEST_HEADER, getIdleTimeoutMs, isBackgroundRequest, isSes
 // leaked database read alone can't forge a session — only the hash is
 // stored, never the raw token the browser holds.
 
-export const SESSION_COOKIE_NAME = "fm_session";
+// 17 Dec 2026: in production the cookie carries the __Host- prefix, which
+// browsers only accept from this exact host, over HTTPS, for the whole
+// site and with no Domain attribute. So no other subdomain or plain-HTTP
+// page can plant or overwrite it. Renaming it signs everyone out once.
+// Local development (plain http) keeps the short name.
+const LEGACY_SESSION_COOKIE_NAME = "fm_session";
+export const SESSION_COOKIE_NAME =
+  process.env.NODE_ENV === "production" ? "__Host-fm_session" : LEGACY_SESSION_COOKIE_NAME;
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours; revisit with Food Monk
 
 function hashToken(token: string): string {
@@ -69,15 +76,21 @@ export async function setSessionCookie(token: string): Promise<void> {
   store.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    // Strict: the browser never sends it on a request that starts on
+    // another site, not even a link click. The login page notices an
+    // existing session and goes straight on (app/login/page.tsx).
+    sameSite: "strict",
     path: "/",
     expires: new Date(Date.now() + SESSION_TTL_MS),
   });
+  // The pre-17-Dec cookie name, if this browser still has it.
+  if (SESSION_COOKIE_NAME !== LEGACY_SESSION_COOKIE_NAME) store.delete(LEGACY_SESSION_COOKIE_NAME);
 }
 
 export async function clearSessionCookie(): Promise<void> {
   const store = await cookies();
   store.delete(SESSION_COOKIE_NAME);
+  if (SESSION_COOKIE_NAME !== LEGACY_SESSION_COOKIE_NAME) store.delete(LEGACY_SESSION_COOKIE_NAME);
 }
 
 export async function destroySession(token: string): Promise<void> {
