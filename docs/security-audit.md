@@ -70,6 +70,16 @@ for any of them. I did not force these:
   testing, not something to force through unverified in the same sweep as
   everything else here.
 
+## 17 Dec 2026 pass: idle sign-out and small fixes
+
+| Item | Change |
+|---|---|
+| Idle sign-out | `lib/auth/idle.ts`. 10 minutes with no click, key press, scroll or touch signs the user out (`SESSION_IDLE_TIMEOUT_MINUTES`, default 10). Enforced by the server in `getCurrentUser()` using the session's `lastSeenAt`, plus a browser timer shared across tabs that warns a minute before. The notification bell's poll is marked as background so it never keeps a session alive. Tests: `tests/auth/idle.test.ts` |
+| Login timing | Unknown or inactive emails now run one bcrypt comparison too, so response time no longer shows which emails have accounts |
+| Old session on sign-in | Signing in ends any session the browser already held |
+| Download file names | `lib/http/content-disposition.ts`: non-English file names no longer make downloads fail; control characters stripped. Tests: `tests/auth/content-disposition.test.ts` |
+| Headers | CSP `object-src 'none'`; `Cross-Origin-Opener-Policy: same-origin` |
+
 ## Not applicable / nothing found
 
 - **"Remove anything I don't need"** — reviewed `scripts/`, `public/`, and

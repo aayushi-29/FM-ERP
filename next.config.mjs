@@ -18,6 +18,10 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // 17 Dec 2026: keeps any other site this app's pages are opened from (or
+  // open) from holding a reference to this window. The app opens no
+  // cross-site popups, so nothing changes for users.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   // No "preload" yet — that submits the domain to browsers' hard-coded
   // HSTS list, which is hard to reverse. Add it once hosting (Decision #8)
   // is final and HTTPS has been stable for a while.

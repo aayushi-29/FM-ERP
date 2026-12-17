@@ -5,6 +5,7 @@ import { canReadInventory } from "@/lib/inventory/scope";
 import { storage } from "@/lib/storage";
 import { logAudit } from "@/lib/audit";
 import { errorResponse } from "@/lib/api/respond";
+import { attachmentDisposition } from "@/lib/http/content-disposition";
 
 // Mirrors app/api/documents/[id]/versions/[versionId]/download/route.ts's
 // pattern — authorize, then stream the bytes, no public URL shortcut.
@@ -30,7 +31,7 @@ export async function GET(_request: Request, { params }: { params: { id: string 
       status: 200,
       headers: {
         "Content-Type": "application/octet-stream",
-        "Content-Disposition": `attachment; filename="${attachment.fileName.replace(/"/g, "")}"`,
+        "Content-Disposition": attachmentDisposition(attachment.fileName),
         "Content-Length": String(attachment.fileSizeBytes),
         "Cache-Control": "private, no-store",
       },

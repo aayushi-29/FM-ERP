@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { verifyPassword } from "@/lib/auth/password";
-import { createSession, setSessionCookie } from "@/lib/auth/session";
+import { verifyPassword, burnPasswordCheckTime } from "@/lib/auth/password";
+import { cookies } from "next/headers";
+import { createSession, destroySession, setSessionCookie, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { isSameOrigin } from "@/lib/security/origin";
 import { isRateLimited } from "@/lib/security/rate-limit";
 
@@ -43,10 +44,19 @@ export async function POST(request: Request) {
     { status: 401 }
   );
 
-  if (!user || !user.active) return genericError;
+  if (!user || !user.active) {
+    // Spend the same bcrypt time as a real check (lib/auth/password.ts).
+    await burnPasswordCheckTime(password);
+    return genericError;
+  }
 
   const valid = await verifyPassword(password, user.passwordHash);
   if (!valid) return genericError;
+
+  // A fresh sign-in never reuses whatever session this browser held before
+  // (e.g. someone else's on a shared computer): end that one first.
+  const previousToken = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  if (previousToken) await destroySession(previousToken);
 
   const token = await createSession(user.id);
   await setSessionCookie(token);

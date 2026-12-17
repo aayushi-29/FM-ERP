@@ -43,6 +43,10 @@ export function middleware(request: NextRequest) {
       "img-src 'self' data:",
       "connect-src 'self'",
       "frame-ancestors 'none'",
+      // 17 Dec 2026: no plugins (<object>/<embed>) are used anywhere, so
+      // block them outright rather than leaving them on the default-src
+      // fallback.
+      "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
     ].join("; ");

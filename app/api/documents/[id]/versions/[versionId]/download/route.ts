@@ -4,6 +4,7 @@ import { requireUser, assertProjectAccess } from "@/lib/auth/rbac";
 import { storage } from "@/lib/storage";
 import { logAudit } from "@/lib/audit";
 import { errorResponse } from "@/lib/api/respond";
+import { attachmentDisposition } from "@/lib/http/content-disposition";
 
 // Every download is authorized and audited individually — baseline §9:
 // "Store files privately and authorize every upload, preview, download,
@@ -45,7 +46,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "application/octet-stream",
-        "Content-Disposition": `attachment; filename="${version.fileName.replace(/"/g, "")}"`,
+        "Content-Disposition": attachmentDisposition(version.fileName),
         "Content-Length": String(version.fileSizeBytes),
         "Cache-Control": "private, no-store",
       },
