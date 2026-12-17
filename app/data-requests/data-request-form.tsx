@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export function DataRequestForm() {
   const router = useRouter();
@@ -28,6 +29,7 @@ export function DataRequestForm() {
       }
       setDone(true);
       setNote("");
+      notify("Request sent");
       router.refresh();
     } catch {
       setError("Could not reach the server. Check your connection and try again.");

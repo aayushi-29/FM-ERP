@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 // 29 Oct 2026 (second pass): Admin-only acknowledge/reject on a PENDING
 // payment claim. Acknowledge creates the real, verified Payment; reject
@@ -27,6 +28,7 @@ export function PendingClaimActions({ claimId }: { claimId: string }) {
         setError(data.error ?? "That action didn't go through.");
         return;
       }
+      notify("Payment claim updated");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -50,7 +52,7 @@ export function PendingClaimActions({ claimId }: { claimId: string }) {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Reason"
-            style={{ padding: 4, fontSize: ".82rem" }}
+            style={{ fontSize: ".82rem" }}
           />
           <button
             disabled={pending || !reason}

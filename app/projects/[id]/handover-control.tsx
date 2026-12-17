@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 // "Remaining 15% before handling the final product" — this is the handover
 // action itself (Admin-only, PATCHes Project.status to COMPLETED). The
@@ -27,6 +28,7 @@ export function HandoverControl({ projectId }: { projectId: string }) {
         setError(data.error ?? "Could not mark this project as handed over.");
         return;
       }
+      notify("Project marked as handed over");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -40,7 +42,7 @@ export function HandoverControl({ projectId }: { projectId: string }) {
       <button disabled={pending} onClick={markHandedOver}>
         {pending ? "Marking…" : "Mark final product as handed over"}
       </button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
     </div>
   );
 }

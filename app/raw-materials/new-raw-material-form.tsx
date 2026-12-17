@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { RAW_MATERIAL_UNITS } from "@/lib/inventory/units";
+import { notify } from "@/lib/ui/toast";
 
 type Supplier = { id: string; name: string };
 
@@ -60,6 +61,7 @@ export function NewRawMaterialForm({ suppliers }: { suppliers: Supplier[] }) {
       setLowStockThreshold("");
       setCategory("STANDARD");
       setShelfLifeDays("1");
+      notify("Raw material added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -72,11 +74,11 @@ export function NewRawMaterialForm({ suppliers }: { suppliers: Supplier[] }) {
     <form onSubmit={handleSubmit} style={{ display: "flex", gap: 8, maxWidth: 650, flexWrap: "wrap", alignItems: "flex-end" }}>
       <label style={{ flex: 1, minWidth: 160 }}>
         Material name
-        <input value={name} onChange={(e) => setName(e.target.value)} required style={{ display: "block", width: "100%", padding: 6 }} />
+        <input value={name} onChange={(e) => setName(e.target.value)} required />
       </label>
       <label style={{ minWidth: 160 }}>
         Supplier (optional)
-        <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} style={{ display: "block", width: "100%", padding: 6 }}>
+        <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
           <option value="">—</option>
           {suppliers.map((s) => (
             <option key={s.id} value={s.id}>{s.name}</option>
@@ -85,7 +87,7 @@ export function NewRawMaterialForm({ suppliers }: { suppliers: Supplier[] }) {
       </label>
       <label style={{ width: 90 }}>
         Unit
-        <select value={defaultUnit} onChange={(e) => setDefaultUnit(e.target.value)} style={{ display: "block", width: "100%", padding: 6 }}>
+        <select value={defaultUnit} onChange={(e) => setDefaultUnit(e.target.value)}>
           {RAW_MATERIAL_UNITS.map((u) => (
             <option key={u} value={u}>{u}</option>
           ))}
@@ -100,7 +102,7 @@ export function NewRawMaterialForm({ suppliers }: { suppliers: Supplier[] }) {
           value={defaultCostPerUnit}
           onChange={(e) => setDefaultCostPerUnit(e.target.value)}
           placeholder="e.g. 120.50"
-          style={{ display: "block", width: "100%", padding: 6 }}
+
         />
       </label>
       <label style={{ width: 160 }}>
@@ -112,12 +114,12 @@ export function NewRawMaterialForm({ suppliers }: { suppliers: Supplier[] }) {
           value={lowStockThreshold}
           onChange={(e) => setLowStockThreshold(e.target.value)}
           placeholder="e.g. 10"
-          style={{ display: "block", width: "100%", padding: 6 }}
+
         />
       </label>
       <label style={{ minWidth: 220 }}>
         Category
-        <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ display: "block", width: "100%", padding: 6 }}>
+        <select value={category} onChange={(e) => setCategory(e.target.value)}>
           {MATERIAL_CATEGORIES.map((c) => (
             <option key={c.value} value={c.value}>{c.label}</option>
           ))}
@@ -132,12 +134,12 @@ export function NewRawMaterialForm({ suppliers }: { suppliers: Supplier[] }) {
             step="1"
             value={shelfLifeDays}
             onChange={(e) => setShelfLifeDays(e.target.value)}
-            style={{ display: "block", width: "100%", padding: 6 }}
+
           />
         </label>
       ) : null}
       <button type="submit" disabled={submitting}>{submitting ? "Adding…" : "Add material"}</button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem", width: "100%" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error fm-full">{error}</p> : null}
     </form>
   );
 }

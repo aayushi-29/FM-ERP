@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export function ResolveRequestForm({ id }: { id: string }) {
   const router = useRouter();
@@ -23,6 +24,7 @@ export function ResolveRequestForm({ id }: { id: string }) {
         setError(data.error ?? "Could not update this request.");
         return;
       }
+      notify("Request updated");
       router.refresh();
     } catch {
       setError("Could not reach the server. Check your connection and try again.");

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 // 29 Oct 2026 (second pass): Admin-only. Setting recommendedMrp and
 // publishing it are two separate actions — an Admin can save a draft MRP
@@ -36,6 +37,7 @@ export function MrpForm({
         setError(data.error ?? "Could not save the MRP.");
         return;
       }
+      notify("MRP saved");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -77,7 +79,7 @@ export function MrpForm({
       <p style={{ marginTop: 6, fontSize: ".82rem", color: published ? "#2a7a2a" : "#777" }}>
         {published ? "Visible to the client right now." : "Not visible to the client yet."}
       </p>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
     </div>
   );
 }

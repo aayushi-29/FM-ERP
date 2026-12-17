@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export function AssignForm({
   projectId,
@@ -31,6 +32,7 @@ export function AssignForm({
         return;
       }
       setUserId("");
+      notify("Team member added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -43,14 +45,14 @@ export function AssignForm({
 
   return (
     <form onSubmit={handleSubmit} style={{ display: "flex", gap: 8, maxWidth: 420 }}>
-      <select value={userId} onChange={(e) => setUserId(e.target.value)} required style={{ flex: 1, padding: 6 }}>
+      <select value={userId} onChange={(e) => setUserId(e.target.value)} required style={{ flex: 1 }}>
         <option value="" disabled>Add someone to this project…</option>
         {candidates.map((c) => (
           <option key={c.id} value={c.id}>{c.name} ({c.role})</option>
         ))}
       </select>
       <button type="submit" disabled={submitting}>{submitting ? "Adding…" : "Add"}</button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
     </form>
   );
 }

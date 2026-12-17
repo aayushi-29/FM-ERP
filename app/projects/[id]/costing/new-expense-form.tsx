@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export function NewExpenseForm({ projectId }: { projectId: string }) {
   const router = useRouter();
@@ -27,6 +28,7 @@ export function NewExpenseForm({ projectId }: { projectId: string }) {
       }
       setDescription("");
       setAmount("");
+      notify("Expense added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -39,14 +41,14 @@ export function NewExpenseForm({ projectId }: { projectId: string }) {
     <form onSubmit={handleSubmit} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", maxWidth: 480 }}>
       <label style={{ flex: 1, minWidth: 160 }}>
         Description
-        <input value={description} onChange={(e) => setDescription(e.target.value)} required style={{ display: "block", width: "100%", padding: 6 }} />
+        <input value={description} onChange={(e) => setDescription(e.target.value)} required />
       </label>
       <label style={{ width: 120 }}>
         Amount
-        <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" required style={{ display: "block", width: "100%", padding: 6 }} />
+        <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" required />
       </label>
       <button type="submit" disabled={submitting}>{submitting ? "Adding…" : "Log expense"}</button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem", width: "100%" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error fm-full">{error}</p> : null}
     </form>
   );
 }

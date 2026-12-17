@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 type Status = "DRAFT" | "SENT" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
 
@@ -37,6 +38,7 @@ export function InvoiceActions({
         setError(data.error ?? "That action didn't go through.");
         return;
       }
+      notify("Invoice updated");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -47,7 +49,7 @@ export function InvoiceActions({
 
   return (
     <div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 16 }}>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
 
       <div style={{ display: "flex", gap: 8 }}>
         {status === "DRAFT" ? (
@@ -72,11 +74,11 @@ export function InvoiceActions({
             </label>
             <label>
               Method
-              <input value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} placeholder="Bank transfer" style={{ display: "block", padding: 6 }} />
+              <input value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} placeholder="Bank transfer" />
             </label>
             <label>
               Reference
-              <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} style={{ display: "block", padding: 6 }} />
+              <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} />
             </label>
             <button
               disabled={pending || !paymentAmount}
@@ -117,7 +119,7 @@ export function InvoiceActions({
             </label>
             <label style={{ flex: 1, minWidth: 180 }}>
               Reason
-              <input value={creditReason} onChange={(e) => setCreditReason(e.target.value)} style={{ display: "block", width: "100%", padding: 6 }} />
+              <input value={creditReason} onChange={(e) => setCreditReason(e.target.value)} />
             </label>
             <button
               disabled={pending || !creditAmount || !creditReason}

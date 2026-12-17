@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export function NewClientForm() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export function NewClientForm() {
         return;
       }
       setName("");
+      notify("Client added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -40,10 +42,10 @@ export function NewClientForm() {
         onChange={(e) => setName(e.target.value)}
         placeholder="Client organization name"
         required
-        style={{ flex: 1, padding: 6 }}
+        style={{ flex: 1 }}
       />
       <button type="submit" disabled={submitting}>{submitting ? "Adding…" : "Add"}</button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
     </form>
   );
 }

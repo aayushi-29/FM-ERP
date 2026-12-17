@@ -2,6 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
+import { formatDate } from "@/lib/ui/format";
+import { StatusBadge } from "@/app/components/status-badge";
 
 type RevisionRequest = {
   id: string;
@@ -49,6 +52,7 @@ export function RevisionRequestsSection({
         return;
       }
       setNotes("");
+      notify("Rework request filed");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -60,15 +64,15 @@ export function RevisionRequestsSection({
   return (
     <div>
       {revisionRequests.length === 0 ? (
-        <p style={{ color: "#5f5f5f" }}>No rework requests on this version.</p>
+        <p className="fm-muted">No rework requests on this version.</p>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0 }}>
+        <ul>
           {revisionRequests.map((r) => (
             <li key={r.id} style={{ padding: "8px 0", borderBottom: "1px solid #eee", fontSize: ".9rem" }}>
-              <span className="fm-badge" style={{ fontSize: ".72rem" }}>{r.status}</span>
+              <StatusBadge status={r.status} />
               <span style={{ color: "#5f5f5f", marginLeft: 6 }}>
-                by {r.requestedBy.name} · {new Date(r.createdAt).toLocaleDateString()}
-                {r.addressedAt ? ` · addressed ${new Date(r.addressedAt).toLocaleDateString()}` : ""}
+                by {r.requestedBy.name} · {formatDate(r.createdAt)}
+                {r.addressedAt ? ` · addressed ${formatDate(r.addressedAt)}` : ""}
               </span>
               <p style={{ margin: "4px 0 0" }}>{r.notes}</p>
             </li>
@@ -86,13 +90,13 @@ export function RevisionRequestsSection({
               placeholder="What would you like changed about this formulation?"
               rows={3}
               required
-              style={{ display: "block", width: "100%", padding: 6 }}
+
             />
           </label>
           <button type="submit" disabled={submitting} style={{ alignSelf: "flex-start" }}>
             {submitting ? "Sending…" : "Send request"}
           </button>
-          {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+          {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
         </form>
       ) : null}
       {canFile && hasOpenRequest ? (

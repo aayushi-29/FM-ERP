@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
+import { formatDate } from "@/lib/ui/format";
 
 type Version = {
   id: string;
@@ -56,6 +58,7 @@ export function DocumentRow({
         setError(data.error ?? "Could not change visibility.");
         return;
       }
+      notify("Visibility changed");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -82,6 +85,7 @@ export function DocumentRow({
         return;
       }
       if (fileInputRef.current) fileInputRef.current.value = "";
+      notify("New version uploaded");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -91,16 +95,16 @@ export function DocumentRow({
   }
 
   return (
-    <li style={{ padding: "10px 0", borderBottom: "1px solid #eee" }}>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+    <li>
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <div className="fm-row-between">
         <strong>{document.type.replace(/_/g, " ")}</strong>
-        <span style={{ color: "#5f5f5f", fontSize: ".85rem" }}>
+        <span className="fm-muted fm-small">
           {document.visibility === "CLIENT_VISIBLE" ? "Client-visible" : "Internal only"} · uploaded by {document.uploadedByName}
         </span>
         {canManage ? (
-          <button disabled={togglingVisibility} onClick={toggleVisibility} style={{ fontSize: ".8rem" }}>
+          <button disabled={togglingVisibility} onClick={toggleVisibility} className="fm-btn-ghost">
             {togglingVisibility
               ? "Updating…"
               : document.visibility === "CLIENT_VISIBLE"
@@ -111,26 +115,26 @@ export function DocumentRow({
       </div>
 
       {latest ? (
-        <p style={{ margin: "4px 0 0", fontSize: ".9rem" }}>
+        <p className="fm-small">
           <a href={`/api/documents/${document.id}/versions/${latest.id}/download`}>
             {latest.fileName}
           </a>
-          <span style={{ color: "#5f5f5f" }}>
-            {" "}(v{latest.versionNumber} · {formatSize(latest.fileSizeBytes)} · {new Date(latest.uploadedAt).toLocaleDateString()})
+          <span className="fm-muted">
+            {" "}(v{latest.versionNumber} · {formatSize(latest.fileSizeBytes)} · {formatDate(latest.uploadedAt)})
           </span>
         </p>
       ) : null}
 
       {document.versions.length > 1 ? (
-        <details style={{ marginTop: 4 }}>
-          <summary style={{ fontSize: ".82rem", color: "#5f5f5f", cursor: "pointer" }}>
+        <details>
+          <summary className="fm-muted fm-small">
             {document.versions.length - 1} earlier version{document.versions.length - 1 === 1 ? "" : "s"}
           </summary>
-          <ul style={{ listStyle: "none", padding: 0, margin: "4px 0 0" }}>
+          <ul>
             {document.versions.slice(1).map((v) => (
-              <li key={v.id} style={{ fontSize: ".85rem" }}>
+              <li key={v.id} className="fm-small">
                 <a href={`/api/documents/${document.id}/versions/${v.id}/download`}>{v.fileName}</a>
-                <span style={{ color: "#5f5f5f" }}> (v{v.versionNumber} · {formatSize(v.fileSizeBytes)})</span>
+                <span className="fm-muted"> (v{v.versionNumber} · {formatSize(v.fileSizeBytes)})</span>
               </li>
             ))}
           </ul>
@@ -138,9 +142,9 @@ export function DocumentRow({
       ) : null}
 
       {canUploadVersion ? (
-        <div style={{ marginTop: 6, display: "flex", gap: 6, alignItems: "center" }}>
-          <input ref={fileInputRef} type="file" style={{ fontSize: ".82rem" }} />
-          <button disabled={uploading} onClick={uploadNewVersion} style={{ fontSize: ".82rem" }}>
+        <div className="fm-row-between">
+          <input ref={fileInputRef} type="file" />
+          <button disabled={uploading} onClick={uploadNewVersion}>
             {uploading ? "Uploading…" : "Upload new version"}
           </button>
         </div>

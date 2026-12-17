@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export function NewProductForm({ projectId }: { projectId: string }) {
   const router = useRouter();
@@ -25,6 +26,7 @@ export function NewProductForm({ projectId }: { projectId: string }) {
         return;
       }
       setName("");
+      notify("Product added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -37,10 +39,10 @@ export function NewProductForm({ projectId }: { projectId: string }) {
     <form onSubmit={handleSubmit} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", maxWidth: 480 }}>
       <label style={{ flex: 1, minWidth: 160 }}>
         Product name
-        <input value={name} onChange={(e) => setName(e.target.value)} required style={{ display: "block", width: "100%", padding: 6 }} />
+        <input value={name} onChange={(e) => setName(e.target.value)} required />
       </label>
       <button type="submit" disabled={submitting}>{submitting ? "Adding…" : "Add product"}</button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem", width: "100%" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error fm-full">{error}</p> : null}
     </form>
   );
 }

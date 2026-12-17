@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
+import { formatDate, statusLabel } from "@/lib/ui/format";
 
 type Milestone = {
   id: string;
@@ -39,6 +41,7 @@ export function MilestoneList({
         body: JSON.stringify(body),
       });
       if (res.ok) {
+        notify("Milestone updated");
         router.refresh();
       } else {
         const data = await res.json().catch(() => ({}));
@@ -49,20 +52,20 @@ export function MilestoneList({
     }
   }
 
-  if (milestones.length === 0) return <p style={{ color: "#5f5f5f" }}>No milestones yet.</p>;
+  if (milestones.length === 0) return <p className="fm-muted">No milestones yet.</p>;
 
   return (
     <>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
-      <ul style={{ listStyle: "none", padding: 0 }}>
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
+      <ul>
         {milestones.map((m) => (
           <li key={m.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: "1px solid #eee" }}>
             <span style={{ flex: 1 }}>
               {m.title}
               <span style={{ color: "#5f5f5f", fontSize: ".82rem" }}>
                 {" · "}
-                {m.status}
-                {m.dueDate ? ` · due ${new Date(m.dueDate).toLocaleDateString()}` : ""}
+                {statusLabel(m.status)}
+                {m.dueDate ? ` · due ${formatDate(m.dueDate)}` : ""}
               </span>
             </span>
 

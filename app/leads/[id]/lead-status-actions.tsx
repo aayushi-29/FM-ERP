@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export function LeadStatusActions({ id, status }: { id: string; status: "OPEN" | "QUALIFIED" | "LOST" }) {
   const router = useRouter();
@@ -15,7 +16,10 @@ export function LeadStatusActions({ id, status }: { id: string; status: "OPEN" |
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: next }),
       });
-      if (res.ok) router.refresh();
+      if (res.ok) {
+        notify("Lead status updated");
+        router.refresh();
+      }
     } finally {
       setPending(null);
     }

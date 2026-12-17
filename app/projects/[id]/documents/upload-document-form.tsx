@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 const TYPE_LABELS: Record<string, string> = {
   CONTRACT: "Contract",
@@ -51,6 +52,7 @@ export function UploadDocumentForm({
       }
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
+      notify("Document uploaded");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -63,7 +65,7 @@ export function UploadDocumentForm({
     <form onSubmit={handleSubmit} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", maxWidth: 560 }}>
       <label>
         Type
-        <select value={type} onChange={(e) => setType(e.target.value)} style={{ display: "block", padding: 6 }}>
+        <select value={type} onChange={(e) => setType(e.target.value)}>
           {allowedTypes.map((t) => (
             <option key={t} value={t}>{TYPE_LABELS[t] ?? t}</option>
           ))}
@@ -72,7 +74,7 @@ export function UploadDocumentForm({
       {canSetVisibility ? (
         <label>
           Visibility
-          <select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)} style={{ display: "block", padding: 6 }}>
+          <select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)}>
             <option value="INTERNAL_ONLY">Internal only</option>
             <option value="CLIENT_VISIBLE">Client-visible</option>
           </select>
@@ -89,7 +91,7 @@ export function UploadDocumentForm({
         />
       </label>
       <button type="submit" disabled={submitting}>{submitting ? "Uploading…" : "Upload"}</button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem", width: "100%" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error fm-full">{error}</p> : null}
     </form>
   );
 }

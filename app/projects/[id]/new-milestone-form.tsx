@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export function NewMilestoneForm({ projectId, maxDueDate }: { projectId: string; maxDueDate?: string }) {
   const router = useRouter();
@@ -27,6 +28,7 @@ export function NewMilestoneForm({ projectId, maxDueDate }: { projectId: string;
       }
       setTitle("");
       setDueDate("");
+      notify("Milestone added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -39,14 +41,14 @@ export function NewMilestoneForm({ projectId, maxDueDate }: { projectId: string;
     <form onSubmit={handleSubmit} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", maxWidth: 480 }}>
       <label style={{ flex: 1, minWidth: 160 }}>
         Milestone title
-        <input value={title} onChange={(e) => setTitle(e.target.value)} required style={{ display: "block", width: "100%", padding: 6 }} />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} required />
       </label>
       <label>
         Due date{maxDueDate ? ` (by ${maxDueDate})` : ""}
-        <input type="date" value={dueDate} max={maxDueDate} onChange={(e) => setDueDate(e.target.value)} style={{ display: "block", padding: 6 }} />
+        <input type="date" value={dueDate} max={maxDueDate} onChange={(e) => setDueDate(e.target.value)} />
       </label>
       <button type="submit" disabled={submitting}>{submitting ? "Adding…" : "Add milestone"}</button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem", width: "100%" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error fm-full">{error}</p> : null}
     </form>
   );
 }

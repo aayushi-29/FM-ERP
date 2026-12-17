@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 // 29 Oct 2026 (second pass): "set current stock" convenience — the person
 // enters the number they actually counted, not a +/- adjustment.
@@ -26,6 +27,7 @@ export function SetStockForm({ rawMaterialId, currentStock }: { rawMaterialId: s
         setError(data.error ?? "Could not update stock on hand.");
         return;
       }
+      notify("Stock updated");
       router.refresh();
     } catch {
       setError("Could not reach the server.");

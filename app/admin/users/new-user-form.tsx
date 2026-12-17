@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 const ROLES = ["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE", "CLIENT"] as const;
 
@@ -39,6 +40,7 @@ export function NewUserForm({ clientOrgs }: { clientOrgs: { id: string; name: st
       setEmail("");
       setName("");
       setPassword("");
+      notify("User added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -51,15 +53,15 @@ export function NewUserForm({ clientOrgs }: { clientOrgs: { id: string; name: st
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 360 }}>
       <label>
         Name
-        <input value={name} onChange={(e) => setName(e.target.value)} required style={{ display: "block", width: "100%", padding: 6 }} />
+        <input value={name} onChange={(e) => setName(e.target.value)} required />
       </label>
       <label>
         Email
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required style={{ display: "block", width: "100%", padding: 6 }} />
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </label>
       <label>
         Role
-        <select value={role} onChange={(e) => setRole(e.target.value as (typeof ROLES)[number])} style={{ display: "block", width: "100%", padding: 6 }}>
+        <select value={role} onChange={(e) => setRole(e.target.value as (typeof ROLES)[number])}>
           {ROLES.map((r) => (
             <option key={r} value={r}>{r}</option>
           ))}
@@ -68,7 +70,7 @@ export function NewUserForm({ clientOrgs }: { clientOrgs: { id: string; name: st
       {role === "CLIENT" ? (
         <label>
           Client organization
-          <select value={clientOrgId} onChange={(e) => setClientOrgId(e.target.value)} required style={{ display: "block", width: "100%", padding: 6 }}>
+          <select value={clientOrgId} onChange={(e) => setClientOrgId(e.target.value)} required>
             <option value="" disabled>Select one…</option>
             {clientOrgs.map((org) => (
               <option key={org.id} value={org.id}>{org.name}</option>
@@ -78,9 +80,9 @@ export function NewUserForm({ clientOrgs }: { clientOrgs: { id: string; name: st
       ) : null}
       <label>
         Temporary password
-        <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={10} style={{ display: "block", width: "100%", padding: 6 }} />
+        <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={10} />
       </label>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
       <button type="submit" disabled={submitting} style={{ padding: "8px 14px" }}>
         {submitting ? "Creating…" : "Create user"}
       </button>

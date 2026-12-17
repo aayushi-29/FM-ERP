@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 // 29 Oct 2026 (fourth pass): Project Lead/Admin approve or reject a raw
 // material an NPD Executive submitted — mirrors app/invoices/[id]
@@ -35,6 +36,7 @@ export function MaterialApprovalActions({
         setError(data.error ?? "That action didn't go through.");
         return;
       }
+      notify("Material updated");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -72,7 +74,7 @@ export function MaterialApprovalActions({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Reason (optional)"
-              style={{ padding: 4, fontSize: ".82rem" }}
+              style={{ fontSize: ".82rem" }}
             />
             <button
               disabled={pending}

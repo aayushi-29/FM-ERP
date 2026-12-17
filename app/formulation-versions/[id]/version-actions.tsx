@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 type Status = "DRAFT" | "IN_REVIEW" | "APPROVED" | "REJECTED";
 
@@ -39,6 +40,7 @@ export function VersionActions({
         setError(data.error ?? "That action didn't go through.");
         return;
       }
+      notify("Version updated");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -61,6 +63,7 @@ export function VersionActions({
         setError(data.error ?? "Could not submit for review.");
         return;
       }
+      notify("Sent for review");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -86,6 +89,7 @@ export function VersionActions({
       if (data.version?.id) {
         router.push(`/formulation-versions/${data.version.id}`);
       } else {
+        notify("Version updated");
         router.refresh();
       }
     } catch {
@@ -97,7 +101,7 @@ export function VersionActions({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
 
       {canEdit && status === "DRAFT" ? (
         <button disabled={pending} onClick={submitForReview}>
@@ -109,7 +113,7 @@ export function VersionActions({
         <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
           <label style={{ flex: 1, minWidth: 200 }}>
             Comment (optional)
-            <input value={comment} onChange={(e) => setComment(e.target.value)} style={{ display: "block", width: "100%", padding: 6 }} />
+            <input value={comment} onChange={(e) => setComment(e.target.value)} />
           </label>
           <button
             disabled={pending}

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export function NewLeadForm() {
   const router = useRouter();
@@ -43,6 +44,7 @@ export function NewLeadForm() {
       setEmail("");
       setPhone("");
       setNotes("");
+      notify("Lead added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -65,14 +67,14 @@ export function NewLeadForm() {
         onChange={(e) => setContactName(e.target.value)}
         placeholder="Contact name"
         required
-        style={{ padding: 6, flex: "1 1 160px" }}
+        style={{ flex: "1 1 160px" }}
       />
       <input
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="Email (optional)"
         type="email"
-        style={{ padding: 6, flex: "1 1 160px" }}
+        style={{ flex: "1 1 160px" }}
       />
       <input
         value={phone}
@@ -90,7 +92,7 @@ export function NewLeadForm() {
       <button type="submit" disabled={submitting}>
         {submitting ? "Adding…" : "Add lead"}
       </button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem", width: "100%" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error fm-full">{error}</p> : null}
     </form>
   );
 }

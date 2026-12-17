@@ -2,6 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
+import { formatDate, statusLabel } from "@/lib/ui/format";
+import { StatusBadge } from "@/app/components/status-badge";
 
 type TrialAttachment = { id: string; document: { id: string; type: string } };
 
@@ -55,6 +58,7 @@ export function TrialsSection({
         return;
       }
       setParameters("");
+      notify("Trial logged");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -77,6 +81,7 @@ export function TrialsSection({
         setError(data.error ?? "Could not update that trial.");
         return;
       }
+      notify("Trial updated");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -101,6 +106,7 @@ export function TrialsSection({
         setError(data.error ?? "Could not attach that document.");
         return;
       }
+      notify("Document attached");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -119,6 +125,7 @@ export function TrialsSection({
         setError(data.error ?? "Could not remove that attachment.");
         return;
       }
+      notify("Attachment removed");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -129,40 +136,40 @@ export function TrialsSection({
 
   return (
     <div>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
 
       {trials.length === 0 ? (
-        <p style={{ color: "#5f5f5f" }}>No trials logged yet.</p>
+        <p className="fm-muted">No trials logged yet.</p>
       ) : (
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".88rem" }}>
             <thead>
               <tr style={{ textAlign: "left", borderBottom: "2px solid #ddd" }}>
-                <th style={{ padding: "6px 8px" }}>Status</th>
-                <th style={{ padding: "6px 8px" }}>Parameters</th>
-                <th style={{ padding: "6px 8px" }}>Results</th>
-                <th style={{ padding: "6px 8px" }}>Conducted</th>
-                <th style={{ padding: "6px 8px" }}>Attachments</th>
-                <th style={{ padding: "6px 8px" }}>Actions</th>
+                <th>Status</th>
+                <th>Parameters</th>
+                <th>Results</th>
+                <th>Conducted</th>
+                <th>Attachments</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {trials.map((t) => (
                 <tr key={t.id} style={{ borderBottom: "1px solid #eee", verticalAlign: "top" }}>
                   <td style={{ padding: "8px" }}>
-                    <span style={{ fontWeight: 600 }}>{t.status}</span>
+                    <StatusBadge status={t.status} />
                   </td>
                   <td style={{ padding: "8px", maxWidth: 220 }}>{t.parameters ?? "—"}</td>
                   <td style={{ padding: "8px", maxWidth: 220, color: "#555" }}>{t.results ?? "—"}</td>
                   <td style={{ padding: "8px", color: "#5f5f5f", whiteSpace: "nowrap" }}>
-                    {new Date(t.conductedAt).toLocaleDateString()}
+                    {formatDate(t.conductedAt)}
                   </td>
                   <td style={{ padding: "8px" }}>
                     {t.attachments.length > 0 ? (
                       <ul style={{ margin: 0, paddingLeft: 16, fontSize: ".85rem" }}>
                         {t.attachments.map((a) => (
                           <li key={a.id}>
-                            {a.document.type}
+                            {statusLabel(a.document.type)}
                             {canCreate ? (
                               <button
                                 onClick={() => removeAttachment(a.id)}
@@ -191,7 +198,7 @@ export function TrialsSection({
                             .filter((d) => !t.attachments.some((a) => a.document.id === d.id))
                             .map((d) => (
                               <option key={d.id} value={d.id}>
-                                {d.type}
+                                {statusLabel(d.type)}
                               </option>
                             ))}
                         </select>
@@ -228,7 +235,7 @@ export function TrialsSection({
         <form onSubmit={handleAdd} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end", marginTop: 12 }}>
           <label style={{ flex: 1, minWidth: 200 }}>
             Trial parameters
-            <input value={parameters} onChange={(e) => setParameters(e.target.value)} placeholder="e.g. Batch of 2kg, 180°C bake" style={{ display: "block", width: "100%", padding: 6 }} />
+            <input value={parameters} onChange={(e) => setParameters(e.target.value)} placeholder="e.g. Batch of 2kg, 180°C bake" />
           </label>
           <button type="submit" disabled={submitting}>{submitting ? "Logging…" : "Log trial"}</button>
         </form>

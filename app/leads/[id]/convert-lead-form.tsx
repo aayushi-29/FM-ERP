@@ -58,7 +58,7 @@ export function ConvertLeadForm({
           value={projectName}
           onChange={(e) => setProjectName(e.target.value)}
           required
-          style={{ display: "block", width: "100%", padding: 6, marginTop: 4 }}
+
         />
       </label>
       <label style={{ fontSize: ".85rem" }}>
@@ -66,7 +66,7 @@ export function ConvertLeadForm({
         <select
           value={projectLeadId}
           onChange={(e) => setProjectLeadId(e.target.value)}
-          style={{ display: "block", width: "100%", padding: 6, marginTop: 4 }}
+
         >
           {projectLeads.length === 0 ? <option value="">No active Project Leads</option> : null}
           {projectLeads.map((u) => (
@@ -82,13 +82,13 @@ export function ConvertLeadForm({
           type="date"
           value={targetDate}
           onChange={(e) => setTargetDate(e.target.value)}
-          style={{ display: "block", width: "100%", padding: 6, marginTop: 4 }}
+
         />
       </label>
       <button type="submit" disabled={submitting} style={{ padding: "6px 14px", marginTop: 4 }}>
         {submitting ? "Converting…" : "Convert to client & project"}
       </button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
     </form>
   );
 }

@@ -65,7 +65,7 @@ export function NewInvoiceForm({ projectId }: { projectId: string }) {
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 520 }}>
       <label>
         Milestone label (optional)
-        <input value={milestoneLabel} onChange={(e) => setMilestoneLabel(e.target.value)} style={{ display: "block", width: "100%", padding: 6 }} />
+        <input value={milestoneLabel} onChange={(e) => setMilestoneLabel(e.target.value)} />
       </label>
 
       <label>
@@ -73,7 +73,7 @@ export function NewInvoiceForm({ projectId }: { projectId: string }) {
         <select
           value={paymentStage}
           onChange={(e) => setPaymentStage(e.target.value)}
-          style={{ display: "block", width: "100%", padding: 6 }}
+
         >
           {PAYMENT_STAGE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -91,7 +91,7 @@ export function NewInvoiceForm({ projectId }: { projectId: string }) {
               placeholder="Description"
               value={line.description}
               onChange={(e) => updateLine(i, "description", e.target.value)}
-              style={{ flex: 1, padding: 6 }}
+              style={{ flex: 1 }}
             />
             <input
               placeholder="Amount"
@@ -108,15 +108,15 @@ export function NewInvoiceForm({ projectId }: { projectId: string }) {
 
       <label style={{ width: 160 }}>
         Tax amount
-        <input value={taxAmount} onChange={(e) => setTaxAmount(e.target.value)} style={{ display: "block", width: "100%", padding: 6 }} />
+        <input value={taxAmount} onChange={(e) => setTaxAmount(e.target.value)} />
       </label>
       <label style={{ width: 200 }}>
         Due date
-        <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} style={{ display: "block", width: "100%", padding: 6 }} />
+        <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
       </label>
 
       <button type="submit" disabled={submitting} style={{ alignSelf: "flex-start" }}>{submitting ? "Creating…" : "Create draft invoice"}</button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
     </form>
   );
 }

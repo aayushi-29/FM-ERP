@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 type DeleteBlockerItem = { label: string; href?: string };
 type DeleteBlockerGroup = { label: string; count: number; items: DeleteBlockerItem[] };
@@ -29,7 +30,10 @@ export function UserActions({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ active: !active }),
       });
-      if (res.ok) router.refresh();
+      if (res.ok) {
+        notify("User status updated");
+        router.refresh();
+      }
     } finally {
       setPending(false);
     }
@@ -49,6 +53,7 @@ export function UserActions({
     try {
       const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
       if (res.ok) {
+        notify("User deleted");
         router.refresh();
       } else {
         const body = await res.json().catch(() => ({}));

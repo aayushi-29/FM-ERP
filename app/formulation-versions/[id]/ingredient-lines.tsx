@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 type Line = {
   id: string;
@@ -80,6 +81,7 @@ export function IngredientLines({
       setQuantity("");
       setUnit("");
       setPercentage("");
+      notify("Ingredient added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -98,6 +100,7 @@ export function IngredientLines({
         setError(data.error ?? "Could not remove that line.");
         return;
       }
+      notify("Ingredient removed");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -108,34 +111,34 @@ export function IngredientLines({
 
   return (
     <div>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
 
       {lines.length === 0 ? (
-        <p style={{ color: "#5f5f5f" }}>No ingredient lines yet.</p>
+        <p className="fm-muted">No ingredient lines yet.</p>
       ) : (
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".92rem" }}>
           <thead>
             <tr style={{ textAlign: "left", borderBottom: "1px solid #ccc" }}>
-              <th style={{ padding: "4px 6px" }}>Material</th>
-              <th style={{ padding: "4px 6px" }}>Source</th>
-              <th style={{ padding: "4px 6px" }}>Quantity</th>
-              <th style={{ padding: "4px 6px" }}>Unit</th>
-              <th style={{ padding: "4px 6px" }}>%</th>
+              <th>Material</th>
+              <th>Source</th>
+              <th>Quantity</th>
+              <th>Unit</th>
+              <th>%</th>
               {editable ? <th /> : null}
             </tr>
           </thead>
           <tbody>
             {lines.map((line) => (
-              <tr key={line.id} style={{ borderBottom: "1px solid #eee" }}>
-                <td style={{ padding: "4px 6px" }}>{line.materialName}</td>
+              <tr key={line.id}>
+                <td>{line.materialName}</td>
                 <td style={{ padding: "4px 6px", fontSize: ".8rem", color: line.rawMaterialId ? "#2a7a2a" : "#5f5f5f" }}>
                   {line.rawMaterialId ? "Catalog" : "Manual"}
                 </td>
-                <td style={{ padding: "4px 6px" }}>{line.quantity}</td>
-                <td style={{ padding: "4px 6px" }}>{line.unit}</td>
-                <td style={{ padding: "4px 6px" }}>{line.percentage ?? "—"}</td>
+                <td>{line.quantity}</td>
+                <td>{line.unit}</td>
+                <td>{line.percentage ?? "—"}</td>
                 {editable ? (
-                  <td style={{ padding: "4px 6px" }}>
+                  <td>
                     <button disabled={deletingId === line.id} onClick={() => handleDelete(line.id)}>
                       {deletingId === line.id ? "Removing…" : "Remove"}
                     </button>
@@ -154,7 +157,7 @@ export function IngredientLines({
             <select
               value={selectedRawMaterialId}
               onChange={(e) => onPickRawMaterial(e.target.value)}
-              style={{ display: "block", width: "100%", padding: 6 }}
+
             >
               <option value="">Not in catalog — type below</option>
               {rawMaterials.map((m) => (
@@ -174,20 +177,20 @@ export function IngredientLines({
                 setSelectedRawMaterialId(""); // hand-editing detaches it from the catalog pick
               }}
               required
-              style={{ display: "block", width: "100%", padding: 6 }}
+
             />
           </label>
           <label style={{ width: 100 }}>
             Quantity
-            <input value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="e.g. 12.5" required style={{ display: "block", width: "100%", padding: 6 }} />
+            <input value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="e.g. 12.5" required />
           </label>
           <label style={{ width: 90 }}>
             Unit
-            <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="kg, g, %…" required style={{ display: "block", width: "100%", padding: 6 }} />
+            <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="kg, g, %…" required />
           </label>
           <label style={{ width: 90 }}>
             % (optional)
-            <input value={percentage} onChange={(e) => setPercentage(e.target.value)} placeholder="e.g. 10" style={{ display: "block", width: "100%", padding: 6 }} />
+            <input value={percentage} onChange={(e) => setPercentage(e.target.value)} placeholder="e.g. 10" />
           </label>
           <button type="submit" disabled={submitting}>{submitting ? "Adding…" : "Add line"}</button>
         </form>

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
+import { formatDate } from "@/lib/ui/format";
 
 type Task = {
   id: string;
@@ -28,6 +30,7 @@ export function TaskList({ tasks }: { tasks: Task[] }) {
         body: JSON.stringify({ status }),
       });
       if (res.ok) {
+        notify("Task updated");
         router.refresh();
       } else {
         const data = await res.json().catch(() => ({}));
@@ -38,19 +41,19 @@ export function TaskList({ tasks }: { tasks: Task[] }) {
     }
   }
 
-  if (tasks.length === 0) return <p style={{ color: "#5f5f5f" }}>No tasks yet.</p>;
+  if (tasks.length === 0) return <p className="fm-muted">No tasks yet.</p>;
 
   return (
     <>
-    {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
-    <ul style={{ listStyle: "none", padding: 0 }}>
+    {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
+    <ul>
       {tasks.map((t) => (
         <li key={t.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: "1px solid #eee" }}>
           <span style={{ flex: 1 }}>
             {t.title}
             <span style={{ color: "#5f5f5f", fontSize: ".82rem" }}>
               {t.assignee ? ` · ${t.assignee.name}` : " · unassigned"}
-              {t.dueDate ? ` · due ${new Date(t.dueDate).toLocaleDateString()}` : ""}
+              {t.dueDate ? ` · due ${formatDate(t.dueDate)}` : ""}
             </span>
           </span>
           <select

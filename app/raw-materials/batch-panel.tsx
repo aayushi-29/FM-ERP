@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
+import { formatDate } from "@/lib/ui/format";
 
 export type BatchRow = {
   id: string;
@@ -57,6 +59,7 @@ export function BatchPanel({
       }
       setQuantity("");
       setExpiresAt("");
+      notify("Batch added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -101,14 +104,14 @@ export function BatchPanel({
                   const remaining = Number(b.remainingQty);
                   return (
                     <tr key={b.id}>
-                      <td>{new Date(b.receivedAt).toLocaleDateString()}</td>
+                      <td>{formatDate(b.receivedAt)}</td>
                       <td>{b.receivedQty} {defaultUnit}</td>
                       <td>{b.usedQty} {defaultUnit}</td>
                       {category === "PERISHABLE" ? <td>{b.wastedQty} {defaultUnit}</td> : null}
                       <td>{b.remainingQty} {defaultUnit}</td>
                       {category === "PERISHABLE" ? (
                         <td>
-                          {b.expiresAt ? new Date(b.expiresAt).toLocaleDateString() : "—"}
+                          {b.expiresAt ? formatDate(b.expiresAt) : "—"}
                           {expired && remaining > 0 ? (
                             <div className="fm-badge fm-badge-warn" style={{ marginTop: 2 }}>
                               ⚠ expired, log the leftover
@@ -203,6 +206,7 @@ function BatchLogForm({
         return;
       }
       setQuantity("");
+      notify("Batch updated");
       router.refresh();
     } catch {
       setError("Could not reach the server.");

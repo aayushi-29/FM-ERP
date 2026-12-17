@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 // "Ingredient COA (Certificate of Analysis) should be uploaded in image
 // format" — the `accept` attribute is just a UI hint; the real enforcement
@@ -34,6 +35,7 @@ export function CoaUploadForm({ rawMaterialId }: { rawMaterialId: string }) {
         return;
       }
       if (fileInputRef.current) fileInputRef.current.value = "";
+      notify("COA uploaded");
       router.refresh();
     } catch {
       setError("Could not reach the server.");

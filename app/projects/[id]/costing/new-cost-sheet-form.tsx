@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 const FIELDS = [
   ["ingredientCost", "Ingredient cost"],
@@ -59,6 +60,7 @@ export function NewCostSheetForm({
       setValues({});
       setMarkupPercent("");
       setNotes("");
+      notify("Cost sheet saved");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -68,14 +70,14 @@ export function NewCostSheetForm({
   }
 
   if (formulationVersions.length === 0) {
-    return <p style={{ color: "#5f5f5f", fontSize: ".85rem" }}>No formulation versions in this project yet — price one once NPD has created a version.</p>;
+    return <p className="fm-muted fm-small">No formulation versions in this project yet — price one once NPD has created a version.</p>;
   }
 
   return (
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 480 }}>
       <label>
         Formulation version
-        <select value={formulationVersionId} onChange={(e) => setFormulationVersionId(e.target.value)} style={{ display: "block", width: "100%", padding: 6 }}>
+        <select value={formulationVersionId} onChange={(e) => setFormulationVersionId(e.target.value)}>
           {formulationVersions.map((v) => (
             <option key={v.id} value={v.id}>{v.label}</option>
           ))}
@@ -83,7 +85,7 @@ export function NewCostSheetForm({
       </label>
       <label>
         Price basis
-        <select value={priceBasis} onChange={(e) => setPriceBasis(e.target.value as typeof priceBasis)} style={{ display: "block", width: "100%", padding: 6 }}>
+        <select value={priceBasis} onChange={(e) => setPriceBasis(e.target.value as typeof priceBasis)}>
           <option value="ESTIMATE">Estimate</option>
           <option value="SUPPLIER_QUOTE">Supplier quote</option>
           <option value="ACTUAL">Actual</option>
@@ -98,7 +100,7 @@ export function NewCostSheetForm({
               onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
               placeholder="0"
               required
-              style={{ display: "block", width: "100%", padding: 6 }}
+
             />
           </label>
         ))}
@@ -109,15 +111,15 @@ export function NewCostSheetForm({
           value={markupPercent}
           onChange={(e) => setMarkupPercent(e.target.value)}
           placeholder="e.g. 25"
-          style={{ display: "block", width: "100%", padding: 6 }}
+
         />
       </label>
       <label>
         Notes (assumptions)
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} style={{ display: "block", width: "100%", padding: 6 }} />
+        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
       </label>
       <button type="submit" disabled={submitting} style={{ alignSelf: "flex-start" }}>{submitting ? "Saving…" : "Save cost sheet"}</button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
     </form>
   );
 }

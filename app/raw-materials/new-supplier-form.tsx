@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 // 29 Oct 2026 (second pass): contactPersonName/contactPhone replace the
 // single free-text "contact" field — see docs/decisions.md.
@@ -35,6 +36,7 @@ export function NewSupplierForm() {
       setName("");
       setContactPersonName("");
       setContactPhone("");
+      notify("Supplier added");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -50,22 +52,22 @@ export function NewSupplierForm() {
         onChange={(e) => setName(e.target.value)}
         placeholder="Supplier (company) name"
         required
-        style={{ flex: 1, minWidth: 160, padding: 6 }}
+        style={{ flex: 1, minWidth: 160 }}
       />
       <input
         value={contactPersonName}
         onChange={(e) => setContactPersonName(e.target.value)}
         placeholder="Contact person's name (optional)"
-        style={{ flex: 1, minWidth: 160, padding: 6 }}
+        style={{ flex: 1, minWidth: 160 }}
       />
       <input
         value={contactPhone}
         onChange={(e) => setContactPhone(e.target.value)}
         placeholder="Contact phone (optional)"
-        style={{ flex: 1, minWidth: 160, padding: 6 }}
+        style={{ flex: 1, minWidth: 160 }}
       />
       <button type="submit" disabled={submitting}>{submitting ? "Adding…" : "Add supplier"}</button>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
     </form>
   );
 }

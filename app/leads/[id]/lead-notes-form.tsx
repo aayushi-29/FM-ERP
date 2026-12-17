@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 // 29 Oct 2026 (fourth pass): "in leads there should be a place to add
 // description about the lead to understand in future" — confirmed with the
@@ -31,6 +32,7 @@ export function LeadNotesForm({ id, notes }: { id: string; notes: string | null 
         return;
       }
       setEditing(false);
+      notify("Note saved");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -87,7 +89,7 @@ export function LeadNotesForm({ id, notes }: { id: string; notes: string | null 
         </button>
       </div>
       {error ? (
-        <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>
+        <p role="alert" className="fm-form-error">
           {error}
         </p>
       ) : null}

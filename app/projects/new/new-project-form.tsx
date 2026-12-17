@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export function NewProjectForm({
   clientOrgs,
@@ -42,6 +43,7 @@ export function NewProjectForm({
       }
       const data = await res.json();
       router.push(`/projects/${data.project.id}`);
+      notify("Project created");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -54,11 +56,11 @@ export function NewProjectForm({
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 420 }}>
       <label>
         Project name
-        <input value={name} onChange={(e) => setName(e.target.value)} required style={{ display: "block", width: "100%", padding: 6 }} />
+        <input value={name} onChange={(e) => setName(e.target.value)} required />
       </label>
       <label>
         Client organization
-        <select value={clientOrgId} onChange={(e) => setClientOrgId(e.target.value)} required style={{ display: "block", width: "100%", padding: 6 }}>
+        <select value={clientOrgId} onChange={(e) => setClientOrgId(e.target.value)} required>
           <option value="" disabled>Select one…</option>
           {clientOrgs.map((org) => (
             <option key={org.id} value={org.id}>{org.name}</option>
@@ -67,7 +69,7 @@ export function NewProjectForm({
       </label>
       <label>
         Project Lead
-        <select value={leadId} onChange={(e) => setLeadId(e.target.value)} required style={{ display: "block", width: "100%", padding: 6 }}>
+        <select value={leadId} onChange={(e) => setLeadId(e.target.value)} required>
           <option value="" disabled>Select one…</option>
           {leads.map((l) => (
             <option key={l.id} value={l.id}>{l.name}</option>
@@ -76,13 +78,13 @@ export function NewProjectForm({
       </label>
       <label>
         Target date (optional)
-        <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} style={{ display: "block", width: "100%", padding: 6 }} />
+        <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
       </label>
       <label>
         Scope notes (internal — optional)
-        <textarea value={scope} onChange={(e) => setScope(e.target.value)} rows={3} style={{ display: "block", width: "100%", padding: 6 }} />
+        <textarea value={scope} onChange={(e) => setScope(e.target.value)} rows={3} />
       </label>
-      {error ? <p role="alert" style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
       <button type="submit" disabled={submitting} style={{ padding: "8px 14px" }}>
         {submitting ? "Creating…" : "Create project"}
       </button>

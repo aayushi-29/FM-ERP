@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 // 29 Oct 2026: stock-monitoring addition. Positive = stock added
 // (delivery), negative = consumed/wasted/corrected downward — see
@@ -30,6 +31,7 @@ export function StockMovementForm({ rawMaterialId }: { rawMaterialId: string }) 
       }
       setQuantityDelta("");
       setReason("");
+      notify("Stock movement logged");
       router.refresh();
     } catch {
       setError("Could not reach the server.");

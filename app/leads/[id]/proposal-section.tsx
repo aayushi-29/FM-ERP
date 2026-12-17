@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/lib/ui/toast";
 
 export interface ProposalRow {
   id: string;
@@ -62,6 +63,7 @@ export function ProposalSection({ leadId, proposals }: { leadId: string; proposa
       }
       setTitle("");
       setContent("");
+      notify("Proposal saved");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -84,6 +86,7 @@ export function ProposalSection({ leadId, proposals }: { leadId: string; proposa
         setError(data.error ?? "That action failed.");
         return;
       }
+      notify("Proposal updated");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -106,6 +109,7 @@ export function ProposalSection({ leadId, proposals }: { leadId: string; proposa
         setError(data.error ?? "That action failed.");
         return;
       }
+      notify("Proposal updated");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -119,22 +123,22 @@ export function ProposalSection({ leadId, proposals }: { leadId: string; proposa
       {hasAccepted ? (
         <p style={{ color: "#2a7a2a", fontSize: ".85rem" }}>✓ An accepted proposal exists — this lead can be converted.</p>
       ) : (
-        <p style={{ color: "#b00020", fontSize: ".85rem" }}>
+        <p className="fm-form-error">
           This lead can&apos;t be converted until a proposal is sent and the client&apos;s acceptance is recorded.
         </p>
       )}
 
-      {error ? <p style={{ color: "#b00020", fontSize: ".85rem" }}>{error}</p> : null}
+      {error ? <p className="fm-form-error">{error}</p> : null}
 
       {proposals.length === 0 ? (
         <p style={{ color: "#5f5f5f", fontSize: ".9rem" }}>No proposals yet.</p>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0 }}>
+        <ul>
           {proposals.map((p) => (
-            <li key={p.id} style={{ padding: "10px 0", borderBottom: "1px solid #eee" }}>
+            <li key={p.id}>
               <p style={{ margin: 0 }}>
                 <strong>v{p.versionNumber} — {p.title}</strong>{" "}
-                <span style={{ color: "#5f5f5f", fontSize: ".85rem" }}>· {STATUS_LABEL[p.status]}</span>
+                <span className="fm-muted fm-small">· {STATUS_LABEL[p.status]}</span>
               </p>
               <p style={{ whiteSpace: "pre-wrap", color: "#555", fontSize: ".9rem" }}>{p.content}</p>
               {p.reviewNotes ? (
@@ -177,7 +181,7 @@ export function ProposalSection({ leadId, proposals }: { leadId: string; proposa
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
-              style={{ display: "block", width: "100%", padding: 6, marginTop: 4 }}
+
             />
           </label>
           <label style={{ fontSize: ".85rem" }}>
@@ -187,7 +191,7 @@ export function ProposalSection({ leadId, proposals }: { leadId: string; proposa
               onChange={(e) => setContent(e.target.value)}
               required
               rows={5}
-              style={{ display: "block", width: "100%", padding: 6, marginTop: 4 }}
+
             />
           </label>
           <button type="submit" disabled={creating}>
@@ -218,7 +222,7 @@ function ClientDecisionForm({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
-          style={{ display: "block", width: "100%", padding: 6, marginTop: 4 }}
+
         />
       </label>
       <div style={{ display: "flex", gap: 8 }}>
