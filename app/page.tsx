@@ -32,7 +32,7 @@ export default async function Home() {
               {user ? "Go to your dashboard" : "Sign in"}
             </Link>
             <span className="fm-landing-cmdk-hint">
-              Press <kbd>⌘K</kbd> anywhere to jump to a page
+              After signing in, press <kbd>Ctrl K</kbd> (<kbd>⌘K</kbd> on a Mac) to jump to any page
             </span>
           </div>
         </div>

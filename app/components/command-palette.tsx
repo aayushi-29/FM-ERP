@@ -3,22 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-type Item = { label: string; href: string; hint?: string; keywords?: string };
+export type PaletteItem = { label: string; href: string; hint?: string; keywords?: string };
 
-const ITEMS: Item[] = [
-  { label: "Dashboard", href: "/dashboard", hint: "Your role's landing view" },
-  { label: "Leads", href: "/leads", hint: "Sales pipeline", keywords: "crm prospect convert" },
-  { label: "Clients", href: "/clients", hint: "Client organizations" },
-  { label: "Projects", href: "/projects", hint: "All projects" },
-  { label: "New project", href: "/projects/new", keywords: "create add" },
-  { label: "Users", href: "/admin/users", hint: "Admin only", keywords: "team accounts roles" },
-  { label: "Audit log", href: "/admin/audit-log", hint: "Admin only", keywords: "history activity log" },
-];
-
-// A global quick-nav, the kind any modern internal tool ships: press
-// Cmd/Ctrl+K anywhere to jump to a page without hunting through the nav.
-// Mounted once in the root layout so it's available on every screen.
-export function CommandPalette() {
+export function CommandPalette({ items }: { items: PaletteItem[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -27,9 +14,9 @@ export function CommandPalette() {
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return ITEMS;
-    return ITEMS.filter((it) => `${it.label} ${it.keywords ?? ""}`.toLowerCase().includes(q));
-  }, [query]);
+    if (!q) return items;
+    return items.filter((it) => `${it.label} ${it.keywords ?? ""}`.toLowerCase().includes(q));
+  }, [query, items]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {

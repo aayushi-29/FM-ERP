@@ -6,6 +6,7 @@ import { NotificationBell } from "./notification-bell";
 import { NavLinks } from "./nav-links";
 import { Footer } from "./footer";
 import { PolicyGate } from "./policy-gate";
+import { CommandPalette, type PaletteItem } from "./command-palette";
 import { CURRENT_POLICY_VERSION } from "@/lib/legal/policy";
 import { IdleLogout } from "./idle-logout";
 import { getIdleTimeoutMs } from "@/lib/auth/idle";
@@ -36,12 +37,42 @@ function linksForRole(role: SessionUser["role"]): NavLink[] {
   }
   if (role === "ADMIN") {
     links.push(
+      { href: "/invoices", label: "Invoices" },
       { href: "/admin/users", label: "Users" },
       { href: "/admin/audit-log", label: "Audit log" },
       { href: "/admin/data-requests", label: "Data requests" }
     );
   }
   return links;
+}
+
+// The quick-navigation menu (Ctrl/Cmd+K) only offers what this role can
+// actually open — it used to list Users, Audit log and New project to
+// every role, including Clients, who then landed on /forbidden.
+function paletteItemsForRole(role: SessionUser["role"], links: NavLink[]): PaletteItem[] {
+  const HINTS: Record<string, string> = {
+    "/dashboard": "Your overview",
+    "/leads": "Sales pipeline",
+    "/clients": "Client organizations",
+    "/portal": "Your projects and invoices",
+    "/projects": "All projects",
+    "/raw-materials": "Suppliers, stock and batches",
+    "/invoices": "Billing and payments",
+    "/admin/users": "Team accounts and roles",
+    "/admin/audit-log": "Who changed what",
+  };
+  const KEYWORDS: Record<string, string> = {
+    "/leads": "crm prospect convert",
+    "/raw-materials": "inventory stock supplier batch",
+    "/invoices": "billing payment finance money",
+    "/admin/users": "team accounts roles",
+    "/admin/audit-log": "history activity log",
+  };
+  const items: PaletteItem[] = links.map((l) => ({ label: l.label, href: l.href, hint: HINTS[l.href], keywords: KEYWORDS[l.href] }));
+  if (role === "ADMIN") items.push({ label: "New project", href: "/projects/new", keywords: "create add" });
+  items.push({ label: "Notifications", href: "/notifications", keywords: "alerts inbox" });
+  items.push({ label: "Your data", href: "/data-requests", keywords: "privacy export delete" });
+  return items;
 }
 
 export function Shell({ user, children }: { user: SessionUser; children: ReactNode }) {
@@ -80,6 +111,7 @@ export function Shell({ user, children }: { user: SessionUser; children: ReactNo
       <Footer />
       {/* 17 Dec 2026: idle sign-out, see lib/auth/idle.ts */}
       <IdleLogout timeoutMs={getIdleTimeoutMs()} />
+      <CommandPalette items={paletteItemsForRole(user.role, links)} />
     </>
   );
 }
