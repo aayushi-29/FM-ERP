@@ -1115,3 +1115,20 @@ model AuditLog {
   @@index([targetType, targetId])
   @@index([actorId])
 }
+
+// ---------- File storage ----------
+
+// Decision #8 resolved: rather than paying for a separate object-storage
+// product (Vercel Blob, S3, etc.) for what is, for this app's volume, a
+// modest number of documents/photos, file bytes are stored directly in the
+// same Postgres database the app already runs on — zero additional cost,
+// zero new vendor, and durable across redeploys (unlike local disk, which
+// Vercel's serverless runtime does not persist). `key` is the same opaque
+// storageKey every DocumentVersion/RawMaterialAttachment row already
+// carries; this table is written/read only through lib/storage/db.ts,
+// never queried directly elsewhere.
+model StoredFile {
+  key       String   @id
+  data      Bytes
+  createdAt DateTime @default(now())
+}
