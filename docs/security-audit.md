@@ -79,6 +79,12 @@ for any of them. I did not force these:
 | Old session on sign-in | Signing in ends any session the browser already held |
 | Download file names | `lib/http/content-disposition.ts`: non-English file names no longer make downloads fail; control characters stripped. Tests: `tests/auth/content-disposition.test.ts` |
 | Headers | CSP `object-src 'none'`; `Cross-Origin-Opener-Policy: same-origin` |
+| Password storage | Already bcrypt (cost 12). Now: anything that isn't a bcrypt hash is refused instead of compared as text, older weaker hashes are upgraded at sign-in, passwords over bcrypt's 72-byte limit are refused, the session lookup no longer loads the hash, and passwords and tokens are scrubbed from error logs (`lib/security/redact.ts`) |
+| Sign-in attempt limit | `lib/security/rate-limit.ts` now keeps counts in the `LoginRateLimit` table with one atomic upsert, so the limit holds across every Vercel instance (10 tries per email, 50 per network address, per 15 minutes). The change-password form counts against the same limit |
+| zod | Updated 3 to 4 (4.6.7), which clears its `npm audit` advisory. `next` and `postcss` advisories remain and need a Next.js major upgrade |
+| One account per email | Emails are trimmed and lower-cased at sign-in, account creation and in the seed; creating an account checks case-insensitively; a database check (`User_email_normalized_check`, added `NOT VALID` so existing rows aren't blocked) refuses new mixed-case emails. The migration lower-cases existing emails only where that can't clash. `npx tsx scripts/find-duplicate-emails.ts` lists any accounts that differ only by capitals, for a person to merge by hand |
+| Change password | `/account/password` (click your name at the top right). Needs the current password; new passwords, here and for admin-created accounts, must pass `lib/auth/password-policy.ts`: 12+ characters, a letter and a number, not a common or patterned password, not the person's email or name. Changing it signs out every other session and is audit-logged as `PASSWORD_CHANGED` |
+| Upload contents | `lib/security/file-type.ts`: the three upload routes now check a file's first bytes (PDF, PNG/JPEG/WebP, Word/Excel, plain text) and its extension, not just the type the browser sent. Programs, plain zips and renamed files are refused. Not a virus scan |
 
 ## Not applicable / nothing found
 

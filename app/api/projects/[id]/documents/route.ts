@@ -8,6 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { logProjectActivity } from "@/lib/projects/activity";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse, ValidationError } from "@/lib/api/respond";
+import { checkUploadContents } from "@/lib/security/file-type";
 
 const DOCUMENT_TYPES = ["CONTRACT", "TECHNICAL_SPEC", "FORMULATION_SUMMARY", "TRIAL_RECORD", "COMMERCIAL", "OTHER"] as const;
 
@@ -91,9 +92,14 @@ export async function POST(request: Request, { params }: { params: { id: string 
       throw new ValidationError(`File type "${file.type || "unknown"}" isn't allowed`);
     }
 
+    // Check the bytes themselves, not only the browser's claim
+    // (lib/security/file-type.ts).
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const contentProblem = checkUploadContents(buffer, file.type, file.name);
+    if (contentProblem) throw new ValidationError(contentProblem);
+
     const visibility = canManageVisibility(actor.role) ? meta.visibility ?? "INTERNAL_ONLY" : "INTERNAL_ONLY";
 
-    const buffer = Buffer.from(await file.arrayBuffer());
     const safeName = file.name.replace(/[^\w.\-]+/g, "_").slice(0, 150) || "upload";
 
     const document = await prisma.$transaction(async (tx) => {

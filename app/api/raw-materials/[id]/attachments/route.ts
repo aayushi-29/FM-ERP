@@ -6,6 +6,7 @@ import { storage } from "@/lib/storage";
 import { logAudit } from "@/lib/audit";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse, ValidationError } from "@/lib/api/respond";
+import { checkUploadContents } from "@/lib/security/file-type";
 
 // "Ingredient COA (Certificate of Analysis) should be uploaded in image
 // format" — unlike the general Documents module (lib/documents/scope.ts),
@@ -63,7 +64,12 @@ export async function POST(request: Request, { params }: { params: { id: string 
       throw new ValidationError(`COA uploads must be an image (png, jpeg, or webp) — got "${file.type || "unknown"}"`);
     }
 
+    // Check the bytes themselves, not only the browser's claim
+    // (lib/security/file-type.ts).
     const buffer = Buffer.from(await file.arrayBuffer());
+    const contentProblem = checkUploadContents(buffer, file.type, file.name);
+    if (contentProblem) throw new ValidationError(contentProblem);
+
     const safeName = file.name.replace(/[^\w.\-]+/g, "_").slice(0, 150) || "coa";
 
     const attachment = await prisma.$transaction(async (tx) => {

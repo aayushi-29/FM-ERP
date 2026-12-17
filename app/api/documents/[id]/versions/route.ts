@@ -7,6 +7,7 @@ import { logAudit } from "@/lib/audit";
 import { logProjectActivity } from "@/lib/projects/activity";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse, ValidationError } from "@/lib/api/respond";
+import { checkUploadContents } from "@/lib/security/file-type";
 
 // A new version replaces nothing — baseline §9: "Preserve document
 // versions and record actor, time, and relevant changes." The document's
@@ -56,13 +57,18 @@ export async function POST(request: Request, { params }: { params: { id: string 
       throw new ValidationError(`File type "${file.type || "unknown"}" isn't allowed`);
     }
 
+    // Check the bytes themselves, not only the browser's claim
+    // (lib/security/file-type.ts).
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const contentProblem = checkUploadContents(buffer, file.type, file.name);
+    if (contentProblem) throw new ValidationError(contentProblem);
+
     const latest = await prisma.documentVersion.findFirst({
       where: { documentId: params.id },
       orderBy: { versionNumber: "desc" },
     });
     const nextVersionNumber = (latest?.versionNumber ?? 0) + 1;
 
-    const buffer = Buffer.from(await file.arrayBuffer());
     const safeName = file.name.replace(/[^\w.\-]+/g, "_").slice(0, 150) || "upload";
     const storageKey = `${params.id}/${nextVersionNumber}-${safeName}`;
 
