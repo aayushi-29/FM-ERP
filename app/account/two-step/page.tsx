@@ -5,8 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { Shell } from "@/app/components/shell";
 import { isTwoStepAvailable, remainingBackupCodes } from "@/lib/auth/two-step";
 import { TwoStepSettings } from "./two-step-settings";
+import { AccountTabs } from "@/app/account/account-tabs";
 
-export const metadata: Metadata = { title: "Two-step sign-in" };
+export const metadata: Metadata = { title: "Account security" };
 
 // 17 Dec 2026: admins turn two-step sign-in on or off here
 // (lib/auth/two-step.ts). Other roles don't have it yet.
@@ -21,11 +22,15 @@ export default async function TwoStepPage() {
       <nav className="fm-breadcrumb" aria-label="Breadcrumb">
         <Link href="/dashboard">Dashboard</Link>
         <span>/</span>
-        <span>Two-step sign-in</span>
+        <span>Account security</span>
       </nav>
       <div className="fm-page-head">
-        <h1>Two-step sign-in</h1>
-        <p>
+        <h1>Account security</h1>
+      </div>
+      <AccountTabs current="two-step" showTwoStep />
+      <div style={{ maxWidth: 640, marginBottom: 12 }}>
+        <h2 style={{ fontSize: "1.1rem", margin: "0 0 6px" }}>Two-step sign-in</h2>
+        <p className="fm-muted" style={{ margin: 0 }}>
           After your password, you also type a six-digit code from an authenticator app on your phone, such as
           Google Authenticator or Microsoft Authenticator. Someone who learns your password still can&apos;t sign in.
         </p>

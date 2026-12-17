@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { SessionUser } from "@/lib/auth/session";
 import { SignOutButton } from "@/app/dashboard/sign-out-button";
+import { AccountMenu } from "@/app/components/account-menu";
 import { NotificationBell } from "./notification-bell";
 import { NavLinks } from "./nav-links";
 import { Footer } from "./footer";
@@ -104,10 +105,12 @@ export function Shell({ user, children }: { user: SessionUser; children: ReactNo
 
           <div className="fm-shell-user">
             <NotificationBell />
-            <div className="fm-shell-user-id">
-              <Link href="/account/password" className="fm-shell-name" title="Change password">{user.name}</Link>
-              <span className="fm-badge fm-badge-gold">{ROLE_LABEL[user.role]}</span>
-            </div>
+            <AccountMenu
+              name={user.name}
+              email={user.email}
+              roleLabel={ROLE_LABEL[user.role]}
+              showTwoStep={user.role === "ADMIN"}
+            />
             <SignOutButton />
           </div>
         </div>

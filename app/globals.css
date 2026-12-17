@@ -773,14 +773,89 @@ main {
   color: var(--fm-text-muted);
 }
 
-/* The name links to Change password (17 Dec 2026). */
-a.fm-shell-name {
-  text-decoration: none;
+/* Account menu under your name (17 Dec 2026): Change password, two-step. */
+.fm-account-menu {
+  position: relative;
 }
 
-a.fm-shell-name:hover,
-a.fm-shell-name:focus-visible {
-  text-decoration: underline;
+.fm-shell-user button.fm-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid rgba(36, 31, 26, 0.14);
+  border-radius: 999px;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.fm-shell-user button.fm-account-trigger:hover,
+.fm-shell-user button.fm-account-trigger[aria-expanded="true"] {
+  background: rgba(36, 31, 26, 0.06);
+}
+
+.fm-account-caret {
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+
+.fm-account-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  padding: 8px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+}
+
+.fm-account-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--glass-border);
+  font-size: 0.82rem;
+}
+
+.fm-account-panel a {
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.fm-account-panel a:hover,
+.fm-account-panel a:focus-visible {
+  background: rgba(36, 31, 26, 0.07);
+}
+
+.fm-account-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 18px;
+}
+
+.fm-account-tabs a {
+  padding: 6px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: 1px solid rgba(36, 31, 26, 0.14);
+}
+
+.fm-account-tabs a[aria-current="page"] {
+  background: var(--fm-ink-black);
+  color: var(--fm-cream);
+  border-color: var(--fm-ink-black);
 }
 
 .fm-shell-user button {
@@ -965,7 +1040,7 @@ a.fm-shell-name:focus-visible {
     border-top: 1px solid var(--glass-border);
     margin-top: 6px;
   }
-  .fm-shell-user-id {
+  .fm-account-trigger .fm-badge {
     display: none;
   }
 }

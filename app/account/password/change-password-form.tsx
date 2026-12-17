@@ -3,10 +3,11 @@
 import { useState, type FormEvent } from "react";
 import { notify } from "@/lib/ui/toast";
 
-export function ChangePasswordForm({ minLength }: { minLength: number }) {
+export function ChangePasswordForm({ minLength, twoStepOn = false }: { minLength: number; twoStepOn?: boolean }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -22,7 +23,7 @@ export function ChangePasswordForm({ minLength }: { minLength: number }) {
       const res = await fetch("/api/auth/password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword }),
+        body: JSON.stringify(twoStepOn ? { currentPassword, newPassword, code } : { currentPassword, newPassword }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -32,7 +33,8 @@ export function ChangePasswordForm({ minLength }: { minLength: number }) {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      notify("Password changed");
+      setCode("");
+      notify("Password changed. Other devices are signed out.");
     } catch {
       setError("Could not reach the server. Check your connection and try again.");
     } finally {
@@ -74,6 +76,20 @@ export function ChangePasswordForm({ minLength }: { minLength: number }) {
           required
         />
       </label>
+      {twoStepOn ? (
+        <label>
+          Code from your authenticator app
+          <input
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="123456 or a backup code"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            maxLength={20}
+            required
+          />
+        </label>
+      ) : null}
       <ul className="fm-muted" style={{ fontSize: ".82rem", margin: 0, paddingLeft: 18 }}>
         <li>At least {minLength} characters. A short phrase is easy to remember.</li>
         <li>At least one letter and one number.</li>
