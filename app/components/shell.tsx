@@ -75,6 +75,7 @@ function paletteItemsForRole(role: SessionUser["role"], links: NavLink[]): Palet
   if (role === "ADMIN") items.push({ label: "New project", href: "/projects/new", keywords: "create add" });
   items.push({ label: "Notifications", href: "/notifications", keywords: "alerts inbox" });
   items.push({ label: "Your data", href: "/data-requests", keywords: "privacy export delete" });
+  items.push({ label: "Change password", href: "/account/password", keywords: "account security password" });
   return items;
 }
 
@@ -103,7 +104,7 @@ export function Shell({ user, children }: { user: SessionUser; children: ReactNo
           <div className="fm-shell-user">
             <NotificationBell />
             <div className="fm-shell-user-id">
-              <span className="fm-shell-name">{user.name}</span>
+              <Link href="/account/password" className="fm-shell-name" title="Change password">{user.name}</Link>
               <span className="fm-badge fm-badge-gold">{ROLE_LABEL[user.role]}</span>
             </div>
             <SignOutButton />

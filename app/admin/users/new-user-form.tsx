@@ -80,7 +80,8 @@ export function NewUserForm({ clientOrgs }: { clientOrgs: { id: string; name: st
       ) : null}
       <label>
         Temporary password
-        <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={10} />
+        <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={12} />
+        <span style={{ fontSize: ".78rem", color: "#666" }}>At least 12 characters, with a letter and a number, and not their email or name.</span>
       </label>
       {error ? <p role="alert" className="fm-form-error">{error}</p> : null}
       <button type="submit" disabled={submitting} style={{ padding: "8px 14px" }}>
@@ -88,8 +89,8 @@ export function NewUserForm({ clientOrgs }: { clientOrgs: { id: string; name: st
       </button>
       <p style={{ fontSize: ".78rem", color: "#666" }}>
         There&apos;s no invite email yet — share this password with them directly
-        and ask them to treat it as temporary. A password-reset flow is a
-        near-term follow-up, not built yet.
+        and ask them to change it after they first sign in, by clicking their name
+        at the top right.
       </p>
     </form>
   );

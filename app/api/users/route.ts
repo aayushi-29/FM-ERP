@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/rbac";
-import { hashPassword, isPasswordStrongEnough, isPasswordWithinBcryptLimit, MAX_PASSWORD_BYTES } from "@/lib/auth/password";
+import { hashPassword } from "@/lib/auth/password";
+import { checkNewPassword } from "@/lib/auth/password-policy";
 import { logAudit } from "@/lib/audit";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse } from "@/lib/api/respond";
@@ -18,7 +19,7 @@ const createUserSchema = z
     email: z.string().trim().toLowerCase().email(),
     name: z.string().min(1).max(200),
     role: z.enum(ROLE_VALUES),
-    password: z.string().min(10, "Password must be at least 10 characters"),
+    password: z.string().min(1).max(500),
     clientOrgId: z.string().cuid().optional(),
   })
   .refine((data) => (data.role === "CLIENT" ? !!data.clientOrgId : true), {
@@ -64,17 +65,11 @@ export async function POST(request: Request) {
     const json = await request.json().catch(() => null);
     const input = createUserSchema.parse(json);
 
-    if (!isPasswordStrongEnough(input.password)) {
-      return NextResponse.json(
-        { error: "Password is too short (minimum 10 characters)" },
-        { status: 400 }
-      );
-    }
-    if (!isPasswordWithinBcryptLimit(input.password)) {
-      return NextResponse.json(
-        { error: `Password is too long (maximum ${MAX_PASSWORD_BYTES} bytes)` },
-        { status: 400 }
-      );
+    // Same rules as a person changing their own password
+    // (lib/auth/password-policy.ts).
+    const passwordProblems = checkNewPassword(input.password, { email: input.email, name: input.name });
+    if (passwordProblems.length > 0) {
+      return NextResponse.json({ error: passwordProblems.join(" ") }, { status: 400 });
     }
 
     const email = input.email;
