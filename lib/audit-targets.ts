@@ -41,6 +41,7 @@ export const RECORD_TYPE_LABELS: Record<string, string> = {
   TrialAttachment: "Trial file",
   StoredFile: "File",
   DataSubjectRequest: "Data request",
+  Export: "CSV export",
 };
 
 export function recordTypeLabel(type: string): string {

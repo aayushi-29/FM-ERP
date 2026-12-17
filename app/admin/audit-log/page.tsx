@@ -4,6 +4,7 @@ import { requireRoleOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { Shell } from "@/app/components/shell";
 import { Breadcrumbs } from "@/app/components/breadcrumbs";
+import { DownloadCsv } from "@/app/components/download-csv";
 import { formatDateTime } from "@/lib/ui/format";
 import { AUDIT_CATEGORIES, auditCategoryLabel, describeAuditAction } from "@/lib/audit-categories";
 import { AUDIT_RANGES, buildAuditWhere, filtersToParams, parseAuditFilters } from "@/lib/audit-query";
@@ -115,9 +116,12 @@ export default async function AuditLogPage(props: { searchParams: Promise<Search
   return (
     <Shell user={user}>
       <Breadcrumbs items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Audit log" }]} />
-      <div className="fm-page-head">
-        <h1>Audit log</h1>
-        <p>Every sign-in and every sensitive change, sorted by area. Read-only: nothing here can be edited or deleted.</p>
+      <div className="fm-page-head fm-page-head-row">
+        <div>
+          <h1>Audit log</h1>
+          <p>Every sign-in and every sensitive change, sorted by area. Read-only: nothing here can be edited or deleted.</p>
+        </div>
+        <DownloadCsv href="/api/export/audit-log" params={params} />
       </div>
 
       {/* Nothing applies until Filter is pressed (or Enter in a field). */}

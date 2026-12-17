@@ -8,6 +8,8 @@ import { StatusBadge } from "@/app/components/status-badge";
 import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import { ListToolbar, param, pickStatus } from "@/app/components/list-toolbar";
 import { formatDate } from "@/lib/ui/format";
+import { Pager } from "@/app/components/pager";
+import { pageSlice, readPage } from "@/lib/ui/paging";
 
 const LEAD_STATUSES = ["OPEN", "QUALIFIED", "CONVERTED", "LOST"] as const;
 
@@ -18,7 +20,7 @@ export const metadata: Metadata = { title: "Leads" };
 // per-lead scoping here (a Lead predates any ClientOrganization/Project
 // to scope by). Internal tooling, not the final themed UI.
 export default async function LeadsPage(
-  props: { searchParams: Promise<{ q?: string | string[]; status?: string | string[] }> }
+  props: { searchParams: Promise<{ q?: string | string[]; status?: string | string[]; page?: string | string[] }> }
 ) {
   const searchParams = await props.searchParams;
   const user = await requireRoleOrRedirect(["ADMIN", "PROJECT_LEAD"]);
@@ -26,21 +28,23 @@ export default async function LeadsPage(
   const q = param(searchParams.q);
   const status = pickStatus(param(searchParams.status), LEAD_STATUSES);
 
-  const leads = await prisma.lead.findMany({
-    where: {
-      ...(status ? { status } : {}),
-      ...(q
-        ? {
-            OR: [
-              { companyName: { contains: q, mode: "insensitive" as const } },
-              { contactName: { contains: q, mode: "insensitive" as const } },
-              { email: { contains: q, mode: "insensitive" as const } },
-            ],
-          }
-        : {}),
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  const page = readPage(searchParams.page);
+  const where = {
+    ...(status ? { status } : {}),
+    ...(q
+      ? {
+          OR: [
+            { companyName: { contains: q, mode: "insensitive" as const } },
+            { contactName: { contains: q, mode: "insensitive" as const } },
+            { email: { contains: q, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+  };
+  const [total, leads] = await Promise.all([
+    prisma.lead.count({ where }),
+    prisma.lead.findMany({ where, orderBy: { createdAt: "desc" }, ...pageSlice(page) }),
+  ]);
 
   return (
     <Shell user={user}>
@@ -59,7 +63,7 @@ export default async function LeadsPage(
         status={status}
         statuses={LEAD_STATUSES}
         placeholder="Search company, contact or email"
-        resultCount={leads.length}
+        resultCount={total}
       />
 
       {leads.length === 0 ? (
@@ -87,6 +91,7 @@ export default async function LeadsPage(
           ))}
         </div>
       )}
+      <Pager basePath="/leads" params={{ q, status }} total={total} page={page} noun="leads" />
 
       <div className="glass glass-sm glass-card fm-section" style={{ marginTop: 24, maxWidth: 420 }}>
         <h3>Add a lead</h3>

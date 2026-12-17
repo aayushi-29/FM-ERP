@@ -63,6 +63,8 @@ const BY_TARGET_TYPE: Record<string, AuditCategory> = {
   RawMaterialAttachment: "documents",
   TrialAttachment: "documents",
   StoredFile: "documents",
+  // A CSV download of a list (lib/lists/export-audit.ts).
+  Export: "privacy",
   DataSubjectRequest: "privacy",
 };
 
@@ -133,6 +135,7 @@ const ACTION_LABELS: Record<string, string> = {
   "document_version.downloaded": "Document downloaded",
   "data_request.resolved": "Data request resolved",
   submit_for_review: "Sent for review",
+  "data.exported": "Downloaded a CSV export",
 };
 
 export function describeAuditAction(action: string): string {

@@ -6,32 +6,35 @@ import { getVisibleProjectIds, CLIENT_SAFE_PROJECT_SELECT } from "@/lib/projects
 import { Shell } from "@/app/components/shell";
 import { StatusBadge } from "@/app/components/status-badge";
 import { Breadcrumbs } from "@/app/components/breadcrumbs";
-import { ListToolbar, param, pickStatus } from "@/app/components/list-toolbar";
+import { ListToolbar } from "@/app/components/list-toolbar";
+import { Pager } from "@/app/components/pager";
+import { DownloadCsv } from "@/app/components/download-csv";
 import { formatDate } from "@/lib/ui/format";
-
-const PROJECT_STATUSES = ["ACTIVE", "ON_HOLD", "COMPLETED", "CANCELLED"] as const;
+import { PROJECT_STATUSES, projectFilters, projectListWhere } from "@/lib/lists/filters";
+import { pageSlice, readPage } from "@/lib/ui/paging";
 
 export const metadata: Metadata = { title: "Projects" };
 
 export default async function ProjectsPage(
-  props: { searchParams: Promise<{ q?: string | string[]; status?: string | string[] }> }
+  props: {
+    searchParams: Promise<{ q?: string | string[]; status?: string | string[]; page?: string | string[] }>;
+  }
 ) {
   const searchParams = await props.searchParams;
   const user = await requireUserOrRedirect();
   const visible = await getVisibleProjectIds(user);
-  const q = param(searchParams.q);
-  const status = pickStatus(param(searchParams.status), PROJECT_STATUSES);
+  const filters = projectFilters(searchParams);
+  const { q, status } = filters;
+  const page = readPage(searchParams.page);
   // The visibility scope always applies; search and status only narrow it.
-  const where = {
-    ...(visible === "ALL" ? {} : { id: { in: visible } }),
-    ...(status ? { status } : {}),
-    ...(q ? { name: { contains: q, mode: "insensitive" as const } } : {}),
-  };
+  const where = projectListWhere(visible, filters);
+  const slice = { ...pageSlice(page), orderBy: { createdAt: "desc" as const } };
 
-  const projects =
+  const [total, projects] = await Promise.all([
+    prisma.project.count({ where }),
     user.role === "CLIENT"
-      ? await prisma.project.findMany({ where, select: CLIENT_SAFE_PROJECT_SELECT })
-      : await prisma.project.findMany({
+      ? prisma.project.findMany({ where, select: CLIENT_SAFE_PROJECT_SELECT, ...slice })
+      : prisma.project.findMany({
           where,
           select: {
             id: true,
@@ -43,19 +46,23 @@ export default async function ProjectsPage(
             // 29 Oct 2026 (third pass): counts for the entity-card stat row.
             _count: { select: { tasks: true, milestones: true } },
           },
-          orderBy: { createdAt: "desc" },
-        });
+          ...slice,
+        }),
+  ]);
 
   return (
     <Shell user={user}>
       <Breadcrumbs items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Projects" }]} />
       <div className="fm-page-head fm-page-head-row">
         <h1>Projects</h1>
-        {user.role === "ADMIN" ? (
-          <Link href="/projects/new" className="fm-btn">
-            + New project
-          </Link>
-        ) : null}
+        <div className="fm-head-actions">
+          <DownloadCsv href="/api/export/projects" params={{ q, status }} />
+          {user.role === "ADMIN" ? (
+            <Link href="/projects/new" className="fm-btn">
+              + New project
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       <ListToolbar
@@ -64,7 +71,7 @@ export default async function ProjectsPage(
         status={status}
         statuses={PROJECT_STATUSES}
         placeholder="Search projects by name"
-        resultCount={projects.length}
+        resultCount={total}
       />
 
       {projects.length === 0 ? (
@@ -106,6 +113,7 @@ export default async function ProjectsPage(
           ))}
         </div>
       )}
+      <Pager basePath="/projects" params={{ q, status }} total={total} page={page} noun="projects" />
     </Shell>
   );
 }

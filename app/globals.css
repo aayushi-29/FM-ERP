@@ -2318,3 +2318,18 @@ label { color: var(--fm-text); font-weight: 600; }
   border-radius: 999px; background: var(--surface-2, #f8f2e8);
 }
 .fm-timeline-body .fm-row-between { gap: 10px; margin-top: 2px; }
+
+/* Pager for long lists (Dec 2026) */
+.fm-pager {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 14px 0 4px; font-size: .9rem;
+}
+.fm-pager-count { color: var(--fm-text-muted, #6e6457); }
+.fm-pager-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.fm-pager-links a, .fm-pager-current, .fm-pager-off, .fm-pager-gap {
+  min-width: 34px; padding: 6px 10px; border-radius: 10px; text-align: center; text-decoration: none;
+}
+.fm-pager-links a { border: 1px solid var(--line, #e6dccd); background: var(--surface, #fffdf9); }
+.fm-pager-links a:hover { background: var(--surface-hover, #f3ece0); }
+.fm-pager-current { background: var(--fm-olive-deep, #5b6b3a); color: #fff; font-weight: 600; }
+.fm-pager-off { color: var(--fm-text-muted, #6e6457); opacity: .55; }

@@ -1,22 +1,23 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import type { InvoiceStatus, Prisma } from "@prisma/client";
+import type { InvoiceStatus } from "@prisma/client";
 import { requireRoleOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { Shell } from "@/app/components/shell";
 import { StatusBadge } from "@/app/components/status-badge";
 import { Breadcrumbs } from "@/app/components/breadcrumbs";
-import { ListToolbar, param, pickStatus } from "@/app/components/list-toolbar";
+import { ListToolbar } from "@/app/components/list-toolbar";
+import { Pager } from "@/app/components/pager";
+import { DownloadCsv } from "@/app/components/download-csv";
+import { INVOICE_FILTERS, UNPAID_INVOICE, invoiceFilters, invoiceListWhere } from "@/lib/lists/filters";
+import { pageSlice, readPage } from "@/lib/ui/paging";
 import { formatDate, formatMoney } from "@/lib/ui/format";
 import { PAYMENT_STAGE_LABEL } from "@/lib/payments/stage";
 
 export const metadata: Metadata = { title: "Invoices" };
 
-const INVOICE_STATUSES = ["DRAFT", "SENT", "PARTIALLY_PAID", "PAID", "CANCELLED"] as const;
-// "OVERDUE" isn't a stored status: it means still unpaid with a due date
-// already past, worked out below.
-const FILTERS = [...INVOICE_STATUSES, "OVERDUE"] as const;
-const UNPAID: InvoiceStatus[] = ["SENT", "PARTIALLY_PAID"];
+const FILTERS = INVOICE_FILTERS;
+const UNPAID = UNPAID_INVOICE;
 
 // 17 Dec 2026: one place to see every invoice and what's still owed.
 // Before this, an invoice could only be reached from its own project's
@@ -25,33 +26,19 @@ const UNPAID: InvoiceStatus[] = ["SENT", "PARTIALLY_PAID"];
 // already see their own invoices on the Portal.
 export default async function InvoicesPage(
   props: {
-    searchParams: Promise<{ q?: string | string[]; status?: string | string[] }>;
+    searchParams: Promise<{ q?: string | string[]; status?: string | string[]; page?: string | string[] }>;
   }
 ) {
   const searchParams = await props.searchParams;
   const user = await requireRoleOrRedirect(["ADMIN"]);
-  const q = param(searchParams.q);
-  const filter = pickStatus(param(searchParams.status), FILTERS);
+  const filters = invoiceFilters(searchParams);
+  const { q, status: filter } = filters;
+  const page = readPage(searchParams.page);
   const now = new Date();
+  const where = invoiceListWhere(filters, now);
 
-  const where: Prisma.InvoiceWhereInput = {
-    ...(filter === "OVERDUE"
-      ? { status: { in: UNPAID }, dueDate: { lt: now } }
-      : filter
-        ? { status: filter }
-        : {}),
-    ...(q
-      ? {
-          OR: [
-            { invoiceNumber: { contains: q, mode: "insensitive" } },
-            { project: { name: { contains: q, mode: "insensitive" } } },
-            { project: { clientOrg: { name: { contains: q, mode: "insensitive" } } } },
-          ],
-        }
-      : {}),
-  };
-
-  const [invoices, totals] = await Promise.all([
+  const [total, invoices, totals] = await Promise.all([
+    prisma.invoice.count({ where }),
     prisma.invoice.findMany({
       where,
       select: {
@@ -68,7 +55,7 @@ export default async function InvoicesPage(
         creditNotes: { select: { amount: true } },
       },
       orderBy: { createdAt: "desc" },
-      take: 200,
+      ...pageSlice(page),
     }),
     // Summary across all non-draft, non-cancelled invoices (ignores the
     // search, so the tiles always show the whole business).
@@ -98,9 +85,12 @@ export default async function InvoicesPage(
   return (
     <Shell user={user}>
       <Breadcrumbs items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Invoices" }]} />
-      <div className="fm-page-head">
-        <h1>Invoices</h1>
-        <p>Every invoice across all projects, with what has been paid and what is still owed.</p>
+      <div className="fm-page-head fm-page-head-row">
+        <div>
+          <h1>Invoices</h1>
+          <p>Every invoice across all projects, with what has been paid and what is still owed.</p>
+        </div>
+        <DownloadCsv href="/api/export/invoices" params={{ q, status: filter }} />
       </div>
 
       <div className="fm-stat-row">
@@ -131,7 +121,7 @@ export default async function InvoicesPage(
         status={filter}
         statuses={FILTERS}
         placeholder="Search invoice number, project or client"
-        resultCount={invoices.length}
+        resultCount={total}
       />
 
       {invoices.length === 0 ? (
@@ -187,6 +177,7 @@ export default async function InvoicesPage(
           </table>
         </div>
       )}
+      <Pager basePath="/invoices" params={{ q, status: filter }} total={total} page={page} noun="invoices" />
     </Shell>
   );
 }

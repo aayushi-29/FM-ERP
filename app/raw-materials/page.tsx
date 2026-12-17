@@ -13,6 +13,10 @@ import { BatchPanel, type BatchRow } from "./batch-panel";
 import { Shell } from "@/app/components/shell";
 import { formatDate, formatMoney, formatNumber } from "@/lib/ui/format";
 import { StatusBadge } from "@/app/components/status-badge";
+import { Pager } from "@/app/components/pager";
+import { DownloadCsv } from "@/app/components/download-csv";
+import { materialListWhere } from "@/lib/lists/filters";
+import { hrefWith, pageSlice, readPage } from "@/lib/ui/paging";
 
 export const metadata: Metadata = { title: "Raw Materials" };
 
@@ -40,7 +44,7 @@ const CATEGORY_TABS = [
 
 export default async function RawMaterialsPage(
   props: {
-    searchParams?: Promise<{ category?: string }>;
+    searchParams?: Promise<{ category?: string; page?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
@@ -51,8 +55,11 @@ export default async function RawMaterialsPage(
   const activeCategory = CATEGORY_TABS.some((c) => c.value === searchParams?.category)
     ? (searchParams!.category as (typeof CATEGORY_TABS)[number]["value"])
     : "ALL";
+  const category = activeCategory === "ALL" ? undefined : activeCategory;
+  const page = readPage(searchParams?.page);
+  const materialWhere = materialListWhere({ q: undefined, category });
 
-  const [suppliers, rawMaterials] = await Promise.all([
+  const [suppliers, rawMaterials, total, lowStockCount, pendingCount] = await Promise.all([
     prisma.supplier.findMany({
       select: {
         id: true,
@@ -96,8 +103,17 @@ export default async function RawMaterialsPage(
           take: 10,
         },
       },
+      where: materialWhere,
       orderBy: { name: "asc" },
+      ...pageSlice(page),
     }),
+    prisma.rawMaterial.count({ where: materialWhere }),
+    // Across every material, not just this page.
+    prisma.rawMaterial.count({
+      where: { reorderThreshold: { not: null }, stockOnHand: { lte: prisma.rawMaterial.fields.reorderThreshold } },
+    }),
+    // 29 Oct 2026 (fourth pass): materials-approval workflow.
+    prisma.rawMaterial.count({ where: { approvalStatus: "PENDING" } }),
   ]);
 
   // 11 Nov 2026: fold each batch's movements into used/wasted totals here
@@ -120,16 +136,7 @@ export default async function RawMaterialsPage(
     }),
   }));
 
-  const visibleMaterials =
-    activeCategory === "ALL"
-      ? materialsWithBatchRows
-      : materialsWithBatchRows.filter((m) => m.category === activeCategory);
-
-  const lowStockCount = rawMaterials.filter(
-    (m) => m.reorderThreshold != null && Number(m.stockOnHand) <= Number(m.reorderThreshold)
-  ).length;
-  // 29 Oct 2026 (fourth pass): materials-approval workflow.
-  const pendingCount = rawMaterials.filter((m: (typeof rawMaterials)[number]) => m.approvalStatus === "PENDING").length;
+  const visibleMaterials = materialsWithBatchRows;
 
   return (
     <Shell user={user}>
@@ -138,12 +145,15 @@ export default async function RawMaterialsPage(
         <span>/</span>
         <span>Materials</span>
       </nav>
-      <div className="fm-page-head">
-        <h1>Raw Materials</h1>
-        <p>
-          See every supplier and the raw materials bought from them, keep stock counts up to
-          date, and get a warning here as soon as something runs low.
-        </p>
+      <div className="fm-page-head fm-page-head-row">
+        <div>
+          <h1>Raw Materials</h1>
+          <p>
+            See every supplier and the raw materials bought from them, keep stock counts up to
+            date, and get a warning here as soon as something runs low.
+          </p>
+        </div>
+        <DownloadCsv href="/api/export/materials" params={{ category }} />
       </div>
       {lowStockCount > 0 ? (
         <p className="fm-badge fm-badge-warn" style={{ marginBottom: 12 }} role="status">
@@ -187,7 +197,7 @@ export default async function RawMaterialsPage(
           {CATEGORY_TABS.map((tab) => (
             <Link
               key={tab.value}
-              href={tab.value === "ALL" ? "/raw-materials" : `/raw-materials?category=${tab.value}`}
+              href={hrefWith("/raw-materials", { category: tab.value === "ALL" ? undefined : tab.value })}
               className={activeCategory === tab.value ? "fm-badge fm-badge-good" : "fm-badge"}
             >
               {tab.label}
@@ -281,6 +291,7 @@ export default async function RawMaterialsPage(
             </table>
           </div>
         )}
+        <Pager basePath="/raw-materials" params={{ category }} total={total} page={page} noun="materials" />
         {canManage ? (
           <div style={{ marginTop: 14 }}>
             {user.role === "NPD_EXECUTIVE" ? (
