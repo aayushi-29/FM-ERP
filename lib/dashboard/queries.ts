@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
+import { buildBillingSeries, seriesStartDate } from "@/lib/dashboard/billing-series";
 import type { SessionUser } from "@/lib/auth/session";
 
 // Each function here is read-only and already scoped to the user it's
@@ -262,4 +264,32 @@ export async function getClientDashboard(user: SessionUser) {
   ]);
 
   return { projects, recentDocuments, openInvoices };
+}
+
+// 17 Dec 2026: "Invoiced vs received" chart on the dashboard. Only roles
+// that may read invoices get data (Admin: company-wide; Client: their own
+// organization's non-draft invoices). Everyone else gets null and sees no
+// chart. Cancelled invoices are left out of the invoiced total.
+export async function getBillingSeries(user: SessionUser, now = new Date(), months = 6) {
+  const since = seriesStartDate(now, months);
+  let invoiceScope: Prisma.InvoiceWhereInput;
+  if (user.role === "ADMIN") {
+    invoiceScope = {};
+  } else if (user.role === "CLIENT" && user.clientOrgId) {
+    invoiceScope = { project: { clientOrgId: user.clientOrgId }, status: { not: "DRAFT" } };
+  } else {
+    return null;
+  }
+
+  const [invoices, payments] = await Promise.all([
+    prisma.invoice.findMany({
+      where: { AND: [invoiceScope, { status: { notIn: ["DRAFT", "CANCELLED"] } }, { createdAt: { gte: since } }] },
+      select: { createdAt: true, amount: true },
+    }),
+    prisma.payment.findMany({
+      where: { receivedAt: { gte: since }, invoice: invoiceScope },
+      select: { receivedAt: true, amount: true },
+    }),
+  ]);
+  return buildBillingSeries(invoices, payments, now, months);
 }

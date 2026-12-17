@@ -7,8 +7,10 @@ import {
   getProjectLeadDashboard,
   getNpdExecutiveDashboard,
   getClientDashboard,
+  getBillingSeries,
 } from "@/lib/dashboard/queries";
 import { Shell } from "@/app/components/shell";
+import { BillingChart } from "@/app/components/billing-chart";
 import { StatValue } from "@/app/components/stat-value";
 import { formatDate, formatMoney, formatNumber, statusLabel } from "@/lib/ui/format";
 
@@ -59,7 +61,7 @@ export default async function DashboardPage() {
         <p className="fm-muted">{ROLE_WELCOME[user.role]}</p>
       </div>
 
-      {user.role === "ADMIN" ? <AdminSection /> : null}
+      {user.role === "ADMIN" ? <AdminSection user={user} /> : null}
       {user.role === "PROJECT_LEAD" ? <ProjectLeadSection user={user} /> : null}
       {user.role === "NPD_EXECUTIVE" ? <NpdExecutiveSection user={user} /> : null}
       {user.role === "CLIENT" ? <ClientSection user={user} /> : null}
@@ -67,8 +69,8 @@ export default async function DashboardPage() {
   );
 }
 
-async function AdminSection() {
-  const d = await getAdminDashboard();
+async function AdminSection({ user }: { user: SessionUser }) {
+  const [d, billing] = await Promise.all([getAdminDashboard(), getBillingSeries(user)]);
 
   return (
     <>
@@ -100,6 +102,8 @@ async function AdminSection() {
         />
         <Stat label="Unverified payments" value={d.unverifiedPayments} warn={d.unverifiedPayments > 0} />
       </div>
+
+      {billing ? <BillingChart series={billing} /> : null}
 
       <div className="fm-section-grid">
         <Section id="overdue-tasks" title="Overdue tasks">
@@ -419,9 +423,11 @@ async function NpdExecutiveSection({ user }: { user: SessionUser }) {
 }
 
 async function ClientSection({ user }: { user: SessionUser }) {
-  const d = await getClientDashboard(user);
+  const [d, billing] = await Promise.all([getClientDashboard(user), getBillingSeries(user)]);
 
   return (
+    <>
+    {billing ? <BillingChart series={billing} title="Your invoices vs payments" /> : null}
     <div className="fm-section-grid">
       <Section title="Your projects">
         {d.projects.length === 0 ? (
@@ -475,6 +481,7 @@ async function ClientSection({ user }: { user: SessionUser }) {
         )}
       </Section>
     </div>
+    </>
   );
 }
 
