@@ -10,6 +10,7 @@ import {
 } from "@/lib/dashboard/queries";
 import { Shell } from "@/app/components/shell";
 import { StatValue } from "@/app/components/stat-value";
+import { formatDate, formatMoney, formatNumber, statusLabel } from "@/lib/ui/format";
 
 // Role-specific landing view (baseline §11). Each branch below is a plain
 // read-only summary built from the already-scoped queries in
@@ -18,7 +19,7 @@ import { StatValue } from "@/app/components/stat-value";
 // underlying page; this just surfaces what needs attention first.
 
 function fmtDate(d: Date | null) {
-  return d ? new Date(d).toLocaleDateString() : "—";
+  return d ? formatDate(d) : "—";
 }
 
 function timeOfDayGreeting(): string {
@@ -161,7 +162,7 @@ async function AdminSection() {
                     {inv.project.name} — {inv.invoiceNumber}
                   </Link>
                   <span className="fm-li-meta">
-                    {inv.amount.toString()} · due {fmtDate(inv.dueDate)}
+                    {formatMoney(inv.amount)} · due {fmtDate(inv.dueDate)}
                   </span>
                 </li>
               ))}
@@ -405,7 +406,7 @@ async function NpdExecutiveSection({ user }: { user: SessionUser }) {
                 <li key={m.id}>
                   <Link href="/raw-materials">{m.name}</Link>
                   <span className="fm-li-meta">
-                    {m.stockOnHand.toString()} {m.defaultUnit} on hand · warn below {m.reorderThreshold?.toString()}
+                    {formatNumber(m.stockOnHand)} {m.defaultUnit} on hand · warn below {formatNumber(m.reorderThreshold)}
                   </span>
                 </li>
               ))}
@@ -431,7 +432,7 @@ async function ClientSection({ user }: { user: SessionUser }) {
               <li key={p.id}>
                 <Link href={`/projects/${p.id}`}>{p.name}</Link>
                 <span className="fm-li-meta">
-                  {p.status}
+                  {statusLabel(p.status)}
                   {p.targetDate ? ` · target ${fmtDate(p.targetDate)}` : ""}
                 </span>
               </li>
@@ -447,7 +448,7 @@ async function ClientSection({ user }: { user: SessionUser }) {
           <ul>
             {d.recentDocuments.map((doc) => (
               <li key={doc.id}>
-                <Link href={`/projects/${doc.project.id}/documents`}>{doc.project.name}</Link> — {doc.type}
+                <Link href={`/projects/${doc.project.id}/documents`}>{doc.project.name}</Link> — {statusLabel(doc.type)}
                 <span className="fm-li-meta">{fmtDate(doc.createdAt)}</span>
               </li>
             ))}
@@ -466,7 +467,7 @@ async function ClientSection({ user }: { user: SessionUser }) {
                   {inv.project.name} — {inv.invoiceNumber}
                 </Link>
                 <span className="fm-li-meta">
-                  {inv.amount.toString()} · {inv.status} · due {fmtDate(inv.dueDate)}
+                  {formatMoney(inv.amount)} · {statusLabel(inv.status)} · due {fmtDate(inv.dueDate)}
                 </span>
               </li>
             ))}

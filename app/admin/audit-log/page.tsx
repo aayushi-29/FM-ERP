@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { requireRoleOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { Shell } from "@/app/components/shell";
+import { formatDateTime } from "@/lib/ui/format";
 
 export const metadata: Metadata = { title: "Audit Log" };
 
@@ -69,10 +70,10 @@ export default async function AuditLogPage({
 
       <div className="glass glass-sm glass-card fm-section">
         <form method="get" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-          <input name="actorId" placeholder="Actor ID" defaultValue={actorId ?? ""} style={{ padding: 6 }} />
-          <input name="targetType" placeholder="Target type (e.g. Invoice)" defaultValue={targetType ?? ""} style={{ padding: 6 }} />
-          <input name="targetId" placeholder="Target ID" defaultValue={targetId ?? ""} style={{ padding: 6 }} />
-          <input name="action" placeholder="Action contains…" defaultValue={action ?? ""} style={{ padding: 6 }} />
+          <input name="actorId" placeholder="Actor ID" defaultValue={actorId ?? ""} />
+          <input name="targetType" placeholder="Target type (e.g. Invoice)" defaultValue={targetType ?? ""} />
+          <input name="targetId" placeholder="Target ID" defaultValue={targetId ?? ""} />
+          <input name="action" placeholder="Action contains…" defaultValue={action ?? ""} />
           <button type="submit" style={{ padding: "6px 14px" }}>
             Filter
           </button>
@@ -86,10 +87,10 @@ export default async function AuditLogPage({
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".85rem" }}>
           <thead>
             <tr style={{ textAlign: "left", borderBottom: "1px solid rgba(90,70,40,0.25)" }}>
-              <th style={{ padding: "6px 8px" }}>When</th>
-              <th style={{ padding: "6px 8px" }}>Actor</th>
-              <th style={{ padding: "6px 8px" }}>Action</th>
-              <th style={{ padding: "6px 8px" }}>Target</th>
+              <th>When</th>
+              <th>Actor</th>
+              <th>Action</th>
+              <th>Target</th>
             </tr>
           </thead>
           <tbody>
@@ -102,12 +103,12 @@ export default async function AuditLogPage({
             ) : (
               entries.map((e) => (
                 <tr key={e.id} style={{ borderBottom: "1px solid rgba(90,70,40,0.14)" }}>
-                  <td style={{ padding: "6px 8px", whiteSpace: "nowrap" }}>{new Date(e.createdAt).toLocaleString()}</td>
-                  <td style={{ padding: "6px 8px" }}>
+                  <td style={{ padding: "6px 8px", whiteSpace: "nowrap" }}>{formatDateTime(e.createdAt)}</td>
+                  <td>
                     {e.actor.name} <span className="fm-li-meta" style={{ display: "inline" }}>({e.actor.email})</span>
                   </td>
-                  <td style={{ padding: "6px 8px" }}>{e.action}</td>
-                  <td style={{ padding: "6px 8px" }}>
+                  <td>{e.action}</td>
+                  <td>
                     {e.targetType} <span className="fm-li-meta" style={{ display: "inline" }}>{e.targetId}</span>
                   </td>
                 </tr>

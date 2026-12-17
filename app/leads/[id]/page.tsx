@@ -8,6 +8,9 @@ import { LeadNotesForm } from "./lead-notes-form";
 import { ConvertLeadForm } from "./convert-lead-form";
 import { ProposalSection } from "./proposal-section";
 import { Shell } from "@/app/components/shell";
+import { StatusBadge } from "@/app/components/status-badge";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
+import { formatDate } from "@/lib/ui/format";
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const lead = await prisma.lead.findUnique({ where: { id: params.id }, select: { companyName: true } });
@@ -52,66 +55,83 @@ export default async function LeadDetailPage({ params }: { params: { id: string 
 
   return (
     <Shell user={user}>
-      <p>
-        <Link href="/leads">&larr; Leads</Link>
-      </p>
-      <h1>{lead.companyName}</h1>
-      <p style={{ color: "#555" }}>
-        {lead.contactName}
-        {lead.email ? ` · ${lead.email}` : ""}
-        {lead.phone ? ` · ${lead.phone}` : ""}
-      </p>
-      <p>
-        Status: <strong>{lead.status}</strong>
-      </p>
-      <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Description</h2>
-      <LeadNotesForm id={lead.id} notes={lead.notes} />
+      <Breadcrumbs items={[{ label: "Leads", href: "/leads" }, { label: lead.companyName }]} />
+      <div className="fm-page-head fm-page-head-row">
+        <div>
+          <h1>{lead.companyName}</h1>
+          <p>
+            {lead.contactName}
+            {lead.email ? ` · ${lead.email}` : ""}
+            {lead.phone ? ` · ${lead.phone}` : ""}
+            {` · added ${formatDate(lead.createdAt)}`}
+          </p>
+        </div>
+        <StatusBadge status={lead.status} />
+      </div>
 
-      {lead.status === "CONVERTED" ? (
-        <p style={{ marginTop: 16 }}>
-          Converted to project:{" "}
-          {convertedProject ? <Link href={`/projects/${convertedProject.id}`}>{convertedProject.name}</Link> : "—"}
-        </p>
-      ) : (
+      <div className="fm-detail-grid">
+        <section className="glass glass-sm fm-section">
+          <h3>Description</h3>
+          <LeadNotesForm id={lead.id} notes={lead.notes} />
+        </section>
+
+        <section className="glass glass-sm fm-section">
+          {lead.status === "CONVERTED" ? (
+            <>
+              <h3>Converted</h3>
+              <p>
+                This lead is now a client project:{" "}
+                {convertedProject ? <Link href={`/projects/${convertedProject.id}`}>{convertedProject.name}</Link> : "—"}
+              </p>
+            </>
+          ) : (
+            <>
+              <h3>Update status</h3>
+              <LeadStatusActions id={lead.id} status={lead.status as "OPEN" | "QUALIFIED" | "LOST"} />
+            </>
+          )}
+        </section>
+      </div>
+
+      {lead.status !== "CONVERTED" ? (
         <>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Update status</h2>
-          <LeadStatusActions id={lead.id} status={lead.status as "OPEN" | "QUALIFIED" | "LOST"} />
-
-          <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Proposals</h2>
-          <ProposalSection
-            leadId={lead.id}
-            proposals={proposals.map((p) => ({
-              id: p.id,
-              versionNumber: p.versionNumber,
-              status: p.status,
-              title: p.title,
-              content: p.content,
-              reviewNotes: p.reviewNotes,
-              clientDecisionNotes: p.clientDecisionNotes,
-              sentAt: p.sentAt ? p.sentAt.toISOString() : null,
-              decidedAt: p.decidedAt ? p.decidedAt.toISOString() : null,
-              preparedBy: p.preparedBy,
-              reviewedBy: p.reviewedBy,
-            }))}
-          />
+          <section className="glass glass-sm fm-section fm-section-spaced">
+            <h3>Proposals</h3>
+            <ProposalSection
+              leadId={lead.id}
+              proposals={proposals.map((p) => ({
+                id: p.id,
+                versionNumber: p.versionNumber,
+                status: p.status,
+                title: p.title,
+                content: p.content,
+                reviewNotes: p.reviewNotes,
+                clientDecisionNotes: p.clientDecisionNotes,
+                sentAt: p.sentAt ? p.sentAt.toISOString() : null,
+                decidedAt: p.decidedAt ? p.decidedAt.toISOString() : null,
+                preparedBy: p.preparedBy,
+                reviewedBy: p.reviewedBy,
+              }))}
+            />
+          </section>
 
           {user.role === "ADMIN" ? (
-            <>
-              <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Convert to client &amp; project</h2>
-              <p style={{ color: "#555", fontSize: ".9rem" }}>
+            <section className="glass glass-sm fm-section fm-section-spaced">
+              <h3>Convert to client &amp; project</h3>
+              <p className="fm-muted">
                 Creates a client organization named &quot;{lead.companyName}&quot;, a contact from this lead&apos;s
-                details, and a new project under it — all in one step.
+                details, and a new project under it, all in one step.
               </p>
               {!hasAcceptedProposal ? (
-                <p style={{ color: "#b00020", fontSize: ".85rem" }}>
+                <p className="fm-form-error">
                   Locked: this lead needs an accepted proposal (see above) before it can be converted.
                 </p>
               ) : null}
               <ConvertLeadForm leadId={lead.id} defaultProjectName={lead.companyName} projectLeads={projectLeads} />
-            </>
+            </section>
           ) : null}
         </>
-      )}
+      ) : null}
     </Shell>
   );
 }

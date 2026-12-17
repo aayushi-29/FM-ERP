@@ -4,6 +4,9 @@ import type { Metadata } from "next";
 import { requireUserOrRedirect, assertProjectAccessOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { Shell } from "@/app/components/shell";
+import { StatusBadge } from "@/app/components/status-badge";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
+import { formatDate } from "@/lib/ui/format";
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const formulation = await prisma.formulation.findUnique({ where: { id: params.id }, select: { name: true } });
@@ -32,23 +35,55 @@ export default async function FormulationDetailPage({ params }: { params: { id: 
 
   return (
     <Shell user={user}>
-      <p style={{ marginBottom: 4 }}>
-        <Link href={`/products/${formulation.product.id}`}>← {formulation.product.name}</Link>
-      </p>
-      <h1>{formulation.name}</h1>
+      <Breadcrumbs
+        items={[
+          { label: "Projects", href: "/projects" },
+          { label: formulation.product.name, href: `/products/${formulation.product.id}` },
+          { label: formulation.name },
+        ]}
+      />
+      <div className="fm-page-head">
+        <h1>{formulation.name}</h1>
+        <p>
+          {formulation.versions.length} {formulation.versions.length === 1 ? "version" : "versions"} of this recipe
+        </p>
+      </div>
 
-      <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Versions</h2>
-      <ul style={{ listStyle: "none", padding: 0 }}>
-        {formulation.versions.map((v) => (
-          <li key={v.id} style={{ padding: "8px 0", borderBottom: "1px solid #eee" }}>
-            <Link href={`/formulation-versions/${v.id}`}>v{v.versionNumber}</Link>
-            <span style={{ color: "#5f5f5f", fontSize: ".85rem" }}>
-              {" · "}{v.status}
-              {v.decidedAt ? ` · decided ${new Date(v.decidedAt).toLocaleDateString()}` : ""}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {formulation.versions.length === 0 ? (
+        <p className="fm-empty">No versions yet.</p>
+      ) : (
+        <section className="fm-table-card">
+          <h3>Versions</h3>
+          <div className="fm-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Version</th>
+                  <th scope="col">Created</th>
+                  <th scope="col">Decided</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {formulation.versions.map((v) => (
+                  <tr key={v.id}>
+                    <td>
+                      <Link href={`/formulation-versions/${v.id}`} className="fm-strong-link">
+                        v{v.versionNumber}
+                      </Link>
+                    </td>
+                    <td>{formatDate(v.createdAt)}</td>
+                    <td>{formatDate(v.decidedAt)}</td>
+                    <td>
+                      <StatusBadge status={v.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </Shell>
   );
 }

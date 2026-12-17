@@ -6,6 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { assertClientOrgAccessOrRedirect } from "@/lib/crm/scope";
 import { NewContactForm } from "./new-contact-form";
 import { Shell } from "@/app/components/shell";
+import { formatDate } from "@/lib/ui/format";
+import { StatusBadge } from "@/app/components/status-badge";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
 
 // Display-only lookup for the browser tab title — not an access check
 // (the page body below still enforces that via assertClientOrgAccessOrRedirect).
@@ -37,17 +40,16 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
 
   if (!client) notFound();
 
-  const statusBadgeClass: Record<string, string> = {
-    ACTIVE: "fm-badge fm-badge-good",
-    ON_HOLD: "fm-badge fm-badge-gold",
-    COMPLETED: "fm-badge",
-    CANCELLED: "fm-badge fm-badge-warn",
-  };
 
   return (
     <Shell user={user}>
+      <Breadcrumbs items={[{ label: "Clients", href: "/clients" }, { label: client.name }]} />
       <div className="fm-page-head">
         <h1>{client.name}</h1>
+        <p>
+          {client.projects.length} {client.projects.length === 1 ? "project" : "projects"} ·{" "}
+          {client.contacts.length} {client.contacts.length === 1 ? "contact" : "contacts"}
+        </p>
       </div>
 
       <div className="fm-section-grid">
@@ -61,7 +63,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
                 <Link key={p.id} href={`/projects/${p.id}`} className="glass glass-sm glass-card fm-entity-card">
                   <div className="fm-entity-card-head">
                     <h3>{p.name}</h3>
-                    <span className={statusBadgeClass[p.status] ?? "fm-badge"}>{p.status}</span>
+                    <StatusBadge status={p.status} />
                   </div>
 
                   <div className="fm-entity-card-stats">
@@ -75,7 +77,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
                     </div>
                     <div className="fm-entity-card-stat">
                       <span className="fm-entity-card-stat-value">
-                        {p.targetDate ? new Date(p.targetDate).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—"}
+                        {p.targetDate ? formatDate(p.targetDate) : "—"}
                       </span>
                       <span className="fm-entity-card-stat-label">Target</span>
                     </div>
@@ -97,7 +99,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
               {client.contacts.map((c) => (
                 <li key={c.id}>
                   {c.name}
-                  {c.isPrimary ? <span className="fm-badge fm-badge-gold" style={{ marginLeft: 6 }}>Primary</span> : null}
+                  {c.isPrimary ? <> <span className="fm-badge fm-badge-gold">Primary</span></> : null}
                   <span className="fm-li-meta">
                     {c.email ? `${c.email}` : ""}
                     {c.email && c.phone ? " · " : ""}
@@ -107,7 +109,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
               ))}
             </ul>
           )}
-          <div style={{ marginTop: 14 }}>
+          <div className="fm-section-spaced">
             <NewContactForm clientOrgId={client.id} />
           </div>
         </div>

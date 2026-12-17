@@ -3,6 +3,7 @@ import { requireRoleOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { Shell } from "@/app/components/shell";
 import { ResolveRequestForm } from "./resolve-request-form";
+import { formatDate } from "@/lib/ui/format";
 
 export const metadata: Metadata = { title: "Data requests" };
 
@@ -53,7 +54,7 @@ export default async function AdminDataRequestsPage() {
                   {r.note ? <span className="fm-li-meta">&ldquo;{r.note}&rdquo;</span> : null}
                 </td>
                 <td>{TYPE_LABEL[r.type] ?? r.type}</td>
-                <td>{r.requestedAt.toLocaleDateString()}</td>
+                <td>{formatDate(r.requestedAt)}</td>
                 <td>
                   {STATUS_LABEL[r.status] ?? r.status}
                   {r.resolvedBy ? <span className="fm-li-meta">by {r.resolvedBy.name}</span> : null}

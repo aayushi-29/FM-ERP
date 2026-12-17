@@ -11,6 +11,8 @@ import { SetStockForm } from "./set-stock-form";
 import { MaterialApprovalActions } from "./material-approval-actions";
 import { BatchPanel, type BatchRow } from "./batch-panel";
 import { Shell } from "@/app/components/shell";
+import { formatDate, formatMoney, formatNumber } from "@/lib/ui/format";
+import { StatusBadge } from "@/app/components/status-badge";
 
 export const metadata: Metadata = { title: "Raw Materials" };
 
@@ -127,11 +129,6 @@ export default async function RawMaterialsPage({
   ).length;
   // 29 Oct 2026 (fourth pass): materials-approval workflow.
   const pendingCount = rawMaterials.filter((m: (typeof rawMaterials)[number]) => m.approvalStatus === "PENDING").length;
-  const statusBadgeClass: Record<string, string> = {
-    PENDING: "fm-badge fm-badge-gold",
-    APPROVED: "fm-badge fm-badge-good",
-    REJECTED: "fm-badge fm-badge-warn",
-  };
 
   return (
     <Shell user={user}>
@@ -163,7 +160,7 @@ export default async function RawMaterialsPage({
         {suppliers.length === 0 ? (
           <p className="fm-empty">No suppliers yet.</p>
         ) : (
-          <ul style={{ listStyle: "none", padding: 0 }}>
+          <ul>
             {suppliers.map((s) => (
               <li key={s.id} style={{ padding: "6px 0", borderBottom: "1px solid rgba(90,70,40,0.14)", fontSize: ".9rem" }}>
                 <strong>{s.name}</strong>
@@ -222,9 +219,9 @@ export default async function RawMaterialsPage({
                       <td>{m.category.charAt(0) + m.category.slice(1).toLowerCase()}</td>
                       <td>{m.supplier?.name ?? "—"}</td>
                       <td>{m.defaultUnit}</td>
-                      <td>{m.defaultCostPerUnit ? `₹${m.defaultCostPerUnit.toString()}` : "—"}</td>
+                      <td>{m.defaultCostPerUnit ? formatMoney(m.defaultCostPerUnit) : "—"}</td>
                       <td>
-                        <span className={statusBadgeClass[m.approvalStatus] ?? "fm-badge"}>{m.approvalStatus}</span>
+                        <StatusBadge status={m.approvalStatus} />
                         {m.createdBy ? <div className="fm-li-meta">added by {m.createdBy.name}</div> : null}
                         {m.approvalStatus === "REJECTED" && m.rejectionReason ? (
                           <div className="fm-li-meta">{m.rejectionReason}</div>
@@ -235,7 +232,7 @@ export default async function RawMaterialsPage({
                       </td>
                       <td>
                         <div>
-                          <strong style={{ fontSize: "1.05rem" }}>{m.stockOnHand.toString()}</strong>
+                          <strong style={{ fontSize: "1.05rem" }}>{formatNumber(m.stockOnHand)}</strong>
                           {isLow ? (
                             <span className="fm-badge fm-badge-warn" style={{ marginLeft: 8 }}>
                               Low stock
@@ -268,7 +265,7 @@ export default async function RawMaterialsPage({
                               <li key={a.id}>
                                 <a href={`/api/raw-material-attachments/${a.id}/download`}>{a.fileName}</a>
                                 <span className="fm-li-meta" style={{ display: "inline" }}>
-                                  {" · "}{a.uploadedBy.name} · {new Date(a.uploadedAt).toLocaleDateString()}
+                                  {" · "}{a.uploadedBy.name} · {formatDate(a.uploadedAt)}
                                 </span>
                               </li>
                             ))}

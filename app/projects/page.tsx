@@ -4,13 +4,26 @@ import { requireUserOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { getVisibleProjectIds, CLIENT_SAFE_PROJECT_SELECT } from "@/lib/projects/scope";
 import { Shell } from "@/app/components/shell";
+import { StatusBadge } from "@/app/components/status-badge";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
+import { ListToolbar, param, pickStatus } from "@/app/components/list-toolbar";
+import { formatDate } from "@/lib/ui/format";
+
+const PROJECT_STATUSES = ["ACTIVE", "ON_HOLD", "COMPLETED", "CANCELLED"] as const;
 
 export const metadata: Metadata = { title: "Projects" };
 
-export default async function ProjectsPage() {
+export default async function ProjectsPage({ searchParams }: { searchParams: { q?: string | string[]; status?: string | string[] } }) {
   const user = await requireUserOrRedirect();
   const visible = await getVisibleProjectIds(user);
-  const where = visible === "ALL" ? undefined : { id: { in: visible } };
+  const q = param(searchParams.q);
+  const status = pickStatus(param(searchParams.status), PROJECT_STATUSES);
+  // The visibility scope always applies; search and status only narrow it.
+  const where = {
+    ...(visible === "ALL" ? {} : { id: { in: visible } }),
+    ...(status ? { status } : {}),
+    ...(q ? { name: { contains: q, mode: "insensitive" as const } } : {}),
+  };
 
   const projects =
     user.role === "CLIENT"
@@ -30,26 +43,29 @@ export default async function ProjectsPage() {
           orderBy: { createdAt: "desc" },
         });
 
-  const statusBadgeClass: Record<string, string> = {
-    ACTIVE: "fm-badge fm-badge-good",
-    ON_HOLD: "fm-badge fm-badge-gold",
-    COMPLETED: "fm-badge",
-    CANCELLED: "fm-badge fm-badge-warn",
-  };
-
   return (
     <Shell user={user}>
-      <div className="fm-page-head">
+      <Breadcrumbs items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Projects" }]} />
+      <div className="fm-page-head fm-page-head-row">
         <h1>Projects</h1>
         {user.role === "ADMIN" ? (
-          <Link href="/projects/new" className="fm-badge fm-badge-gold">
+          <Link href="/projects/new" className="fm-btn">
             + New project
           </Link>
         ) : null}
       </div>
 
+      <ListToolbar
+        basePath="/projects"
+        q={q}
+        status={status}
+        statuses={PROJECT_STATUSES}
+        placeholder="Search projects by name"
+        resultCount={projects.length}
+      />
+
       {projects.length === 0 ? (
-        <p className="fm-empty">No projects yet.</p>
+        <p className="fm-empty">{q || status ? "No projects match this search." : "No projects yet."}</p>
       ) : (
         <div className="fm-section-grid">
           {projects.map((p) => (
@@ -62,7 +78,7 @@ export default async function ProjectsPage() {
                     {"lead" in p && p.lead ? ` · led by ${p.lead.name}` : ""}
                   </p>
                 </div>
-                <span className={statusBadgeClass[p.status] ?? "fm-badge"}>{p.status}</span>
+                <StatusBadge status={p.status} />
               </div>
 
               <div className="fm-entity-card-stats">
@@ -76,7 +92,7 @@ export default async function ProjectsPage() {
                 </div>
                 <div className="fm-entity-card-stat">
                   <span className="fm-entity-card-stat-value">
-                    {p.targetDate ? new Date(p.targetDate).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—"}
+                    {p.targetDate ? formatDate(p.targetDate) : "—"}
                   </span>
                   <span className="fm-entity-card-stat-label">Target</span>
                 </div>

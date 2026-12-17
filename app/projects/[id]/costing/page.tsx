@@ -14,6 +14,9 @@ import { NewCostSheetForm } from "./new-cost-sheet-form";
 import { NewExpenseForm } from "./new-expense-form";
 import { NewInvoiceForm } from "./new-invoice-form";
 import { Shell } from "@/app/components/shell";
+import { StatusBadge } from "@/app/components/status-badge";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
+import { formatDate, formatMoney, statusLabel } from "@/lib/ui/format";
 import type { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
@@ -81,94 +84,169 @@ export default async function CostingPage({ params }: { params: { id: string } }
 
   const invoices = user.role === "CLIENT" ? invoicesRaw.filter((i) => isInvoiceVisibleToClient(i.status)) : invoicesRaw;
 
+  const expenseTotal = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+
   return (
     <Shell user={user}>
-      <p style={{ marginBottom: 4 }}>
-        <Link href={`/projects/${project.id}`}>← {project.name}</Link>
-      </p>
-      <h1>Costing &amp; Invoicing</h1>
+      <Breadcrumbs
+        items={[
+          { label: user.role === "CLIENT" ? "Portal" : "Projects", href: user.role === "CLIENT" ? "/portal" : "/projects" },
+          { label: project.name, href: `/projects/${project.id}` },
+          { label: "Costing & Invoicing" },
+        ]}
+      />
+      <div className="fm-page-head">
+        <h1>Costing &amp; Invoicing</h1>
+        <p>{project.name}</p>
+      </div>
 
       {canSeeCosting ? (
         <>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Cost sheets</h2>
-          {costSheets.length === 0 ? (
-            <p style={{ color: "#5f5f5f" }}>No cost sheets yet.</p>
-          ) : (
-            <ul style={{ listStyle: "none", padding: 0 }}>
-              {costSheets.map((cs) => (
-                <li key={cs.id} style={{ padding: "6px 0", borderBottom: "1px solid #eee", fontSize: ".9rem" }}>
-                  <Link href={`/cost-sheets/${cs.id}`}>
-                    {cs.formulationVersion.formulation.name} v{cs.formulationVersion.versionNumber}
-                  </Link>
-                  <span style={{ color: "#5f5f5f" }}>
-                    {" · "}{cs.priceBasis} · {cs.costPerUnit.toString()}/unit ({cs.costPerBatch.toString()} per batch) {cs.currency}
-                    {" · by "}{cs.createdBy.name} · {new Date(cs.createdAt).toLocaleDateString()}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {canManageCosting(user.role) ? (
-            <div style={{ marginTop: 10 }}>
-              <NewCostSheetForm projectId={project.id} formulationVersions={formulationVersions.map((v) => ({
-                id: v.id,
-                label: `${v.formulation.name} v${v.versionNumber}`,
-              }))} />
-            </div>
-          ) : null}
+          <section className="fm-table-card fm-section-spaced">
+            <h3>Cost sheets</h3>
+            {costSheets.length === 0 ? (
+              <p className="fm-empty">No cost sheets yet.</p>
+            ) : (
+              <div className="fm-table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Formulation</th>
+                      <th scope="col">Price basis</th>
+                      <th scope="col" className="fm-num">
+                        Per unit
+                      </th>
+                      <th scope="col" className="fm-num">
+                        Per batch
+                      </th>
+                      <th scope="col">Prepared</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {costSheets.map((cs) => (
+                      <tr key={cs.id}>
+                        <td>
+                          <Link href={`/cost-sheets/${cs.id}`} className="fm-strong-link">
+                            {cs.formulationVersion.formulation.name} v{cs.formulationVersion.versionNumber}
+                          </Link>
+                        </td>
+                        <td>{statusLabel(cs.priceBasis)}</td>
+                        <td className="fm-num">{formatMoney(cs.costPerUnit, cs.currency)}</td>
+                        <td className="fm-num">{formatMoney(cs.costPerBatch, cs.currency)}</td>
+                        <td>
+                          {formatDate(cs.createdAt)}
+                          <span className="fm-li-meta">by {cs.createdBy.name}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {canManageCosting(user.role) ? (
+              <details className="fm-disclosure">
+                <summary>+ New cost sheet</summary>
+                <NewCostSheetForm
+                  projectId={project.id}
+                  formulationVersions={formulationVersions.map((v) => ({
+                    id: v.id,
+                    label: `${v.formulation.name} v${v.versionNumber}`,
+                  }))}
+                />
+              </details>
+            ) : null}
+          </section>
 
-          <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Expenses</h2>
-          {expenses.length === 0 ? (
-            <p style={{ color: "#5f5f5f" }}>No expenses logged yet.</p>
-          ) : (
-            <ul style={{ listStyle: "none", padding: 0 }}>
-              {expenses.map((e) => (
-                <li key={e.id} style={{ padding: "6px 0", borderBottom: "1px solid #eee", fontSize: ".9rem" }}>
-                  {e.description}
-                  <span style={{ color: "#5f5f5f" }}>
-                    {" · "}{e.amount.toString()} {e.currency} · {e.createdBy.name} · {new Date(e.incurredAt).toLocaleDateString()}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {canManageCosting(user.role) ? (
-            <div style={{ marginTop: 10 }}>
-              <NewExpenseForm projectId={project.id} />
-            </div>
-          ) : null}
+          <section className="fm-table-card fm-section-spaced">
+            <h3>
+              Expenses
+              {expenses.length > 0 ? <span className="fm-h-meta">Total {formatMoney(expenseTotal)}</span> : null}
+            </h3>
+            {expenses.length === 0 ? (
+              <p className="fm-empty">No expenses logged yet.</p>
+            ) : (
+              <div className="fm-table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Description</th>
+                      <th scope="col" className="fm-num">
+                        Amount
+                      </th>
+                      <th scope="col">Date</th>
+                      <th scope="col">Logged by</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {expenses.map((e) => (
+                      <tr key={e.id}>
+                        <td>{e.description}</td>
+                        <td className="fm-num">{formatMoney(e.amount, e.currency)}</td>
+                        <td>{formatDate(e.incurredAt)}</td>
+                        <td>{e.createdBy.name}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {canManageCosting(user.role) ? (
+              <details className="fm-disclosure">
+                <summary>+ Log an expense</summary>
+                <NewExpenseForm projectId={project.id} />
+              </details>
+            ) : null}
+          </section>
         </>
       ) : null}
 
       {canSeeInvoices ? (
-        <>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Invoices</h2>
-          {user.role === "CLIENT" ? (
-            <p style={{ color: "#5f5f5f", fontSize: ".85rem" }}>Showing invoices sent to your organization.</p>
-          ) : null}
+        <section className="fm-table-card fm-section-spaced">
+          <h3>Invoices</h3>
+          {user.role === "CLIENT" ? <p className="fm-muted fm-small">Showing invoices sent to your organization.</p> : null}
           {invoices.length === 0 ? (
-            <p style={{ color: "#5f5f5f" }}>No invoices yet.</p>
+            <p className="fm-empty">No invoices yet.</p>
           ) : (
-            <ul style={{ listStyle: "none", padding: 0 }}>
-              {invoices.map((inv) => (
-                <li key={inv.id} style={{ padding: "6px 0", borderBottom: "1px solid #eee", fontSize: ".9rem" }}>
-                  <Link href={`/invoices/${inv.id}`}>{inv.invoiceNumber}</Link>
-                  <span style={{ color: "#5f5f5f" }}>
-                    {" · "}{inv.status} · {inv.amount.toString()} {inv.currency}
-                    {inv.paymentStage ? ` · ${PAYMENT_STAGE_LABEL[inv.paymentStage]}` : ""}
-                    {inv.milestoneLabel ? ` · ${inv.milestoneLabel}` : ""}
-                    {inv.dueDate ? ` · due ${new Date(inv.dueDate).toLocaleDateString()}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="fm-table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Invoice</th>
+                    <th scope="col">Stage</th>
+                    <th scope="col" className="fm-num">
+                      Amount
+                    </th>
+                    <th scope="col">Due</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoices.map((inv) => (
+                    <tr key={inv.id}>
+                      <td>
+                        <Link href={`/invoices/${inv.id}`} className="fm-strong-link">
+                          {inv.invoiceNumber}
+                        </Link>
+                      </td>
+                      <td>{inv.paymentStage ? PAYMENT_STAGE_LABEL[inv.paymentStage] : inv.milestoneLabel ?? "—"}</td>
+                      <td className="fm-num">{formatMoney(inv.amount, inv.currency)}</td>
+                      <td>{formatDate(inv.dueDate)}</td>
+                      <td>
+                        <StatusBadge status={inv.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           {canManageInvoices(user.role) ? (
-            <div style={{ marginTop: 10 }}>
+            <details className="fm-disclosure">
+              <summary>+ New invoice</summary>
               <NewInvoiceForm projectId={project.id} />
-            </div>
+            </details>
           ) : null}
-        </>
+        </section>
       ) : null}
     </Shell>
   );

@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { isExecutionUnlocked } from "@/lib/projects/execution-gate";
 import { NewProductForm } from "./new-product-form";
 import { Shell } from "@/app/components/shell";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
+import { formatDate } from "@/lib/ui/format";
 import type { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
@@ -39,36 +41,53 @@ export default async function ProductsPage({ params }: { params: { id: string } 
 
   return (
     <Shell user={user}>
-      <p style={{ marginBottom: 4 }}>
-        <Link href={`/projects/${project.id}`}>← {project.name}</Link>
-      </p>
-      <h1>Products</h1>
+      <Breadcrumbs
+        items={[
+          { label: "Projects", href: "/projects" },
+          { label: project.name, href: `/projects/${project.id}` },
+          { label: "Products" },
+        ]}
+      />
+      <div className="fm-page-head">
+        <h1>Products</h1>
+        <p>Products being developed for {project.name}, each with its own formulations.</p>
+      </div>
       {!executionUnlocked && (user.role === "ADMIN" || user.role === "NPD_EXECUTIVE") ? (
-        <p style={{ color: "#b00020", fontSize: ".85rem" }}>
-          Locked: the 60% advance payment hasn&apos;t been verified yet, so nothing can start on
-          this project — no new products, formulations, or ingredient lines.
+        <p className="fm-form-error fm-note">
+          Locked: the 60% advance payment hasn&apos;t been verified yet, so nothing can start on this project: no new
+          products, formulations, or ingredient lines.
         </p>
       ) : null}
 
       {products.length === 0 ? (
-        <p style={{ color: "#5f5f5f" }}>No products yet.</p>
+        <p className="fm-empty">No products yet.</p>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0 }}>
+        <div className="fm-section-grid">
           {products.map((p) => (
-            <li key={p.id} style={{ padding: "8px 0", borderBottom: "1px solid #eee" }}>
-              <Link href={`/products/${p.id}`}>{p.name}</Link>
-              <span style={{ color: "#5f5f5f", fontSize: ".85rem" }}>
-                {" · "}{p._count.formulations} formulation{p._count.formulations === 1 ? "" : "s"}
-              </span>
-            </li>
+            <Link key={p.id} href={`/products/${p.id}`} className="glass glass-sm glass-card fm-entity-card">
+              <div className="fm-entity-card-head">
+                <div>
+                  <h3>{p.name}</h3>
+                  <p className="fm-li-meta">Added {formatDate(p.createdAt)}</p>
+                </div>
+              </div>
+              <div className="fm-entity-card-stats">
+                <div className="fm-entity-card-stat">
+                  <span className="fm-entity-card-stat-value">{p._count.formulations}</span>
+                  <span className="fm-entity-card-stat-label">Formulations</span>
+                </div>
+              </div>
+              <span className="fm-entity-card-cta">Open →</span>
+            </Link>
           ))}
-        </ul>
+        </div>
       )}
 
       {canCreate ? (
-        <div style={{ marginTop: 16 }}>
+        <section className="glass glass-sm fm-section fm-section-spaced fm-narrow">
+          <h3>Add a product</h3>
           <NewProductForm projectId={project.id} />
-        </div>
+        </section>
       ) : null}
     </Shell>
   );

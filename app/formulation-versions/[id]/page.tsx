@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { requireUserOrRedirect, assertProjectAccessOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
@@ -19,6 +18,9 @@ import { TrialsSection } from "./trials-section";
 import { VersionActions } from "./version-actions";
 import { RevisionRequestsSection } from "./revision-requests-section";
 import { Shell } from "@/app/components/shell";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
+import { StatusBadge } from "@/app/components/status-badge";
+import { formatDate, statusLabel } from "@/lib/ui/format";
 
 export default async function FormulationVersionPage({ params }: { params: { id: string } }) {
   const user = await requireUserOrRedirect();
@@ -51,14 +53,23 @@ export default async function FormulationVersionPage({ params }: { params: { id:
 
     return (
       <Shell user={user}>
-        <h1>{version.formulation.product.name} — {version.formulation.name}</h1>
-        <p style={{ color: "#555" }}>
-          Version {version.versionNumber} · Approved
-          {version.decidedAt ? ` on ${new Date(version.decidedAt).toLocaleDateString()}` : ""}
-        </p>
+        <Breadcrumbs items={[{ label: "Portal", href: "/portal" }, { label: `${version.formulation.name} v${version.versionNumber}` }]} />
+        <div className="fm-page-head fm-page-head-row">
+          <div>
+            <h1>
+              {version.formulation.product.name}: {version.formulation.name}
+            </h1>
+            <p>
+              Version {version.versionNumber}
+              {version.decidedAt ? `, approved on ${formatDate(version.decidedAt)}` : ""}
+            </p>
+          </div>
+          <StatusBadge status="APPROVED" />
+        </div>
 
-        <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Rework requests</h2>
-        <RevisionRequestsSection
+        <section className="glass glass-sm fm-section">
+          <h3>Rework requests</h3>
+          <RevisionRequestsSection
           versionId={version.id}
           revisionRequests={revisionRequests.map((r) => ({
             id: r.id,
@@ -69,7 +80,8 @@ export default async function FormulationVersionPage({ params }: { params: { id:
             requestedBy: r.requestedBy,
           }))}
           canFile
-        />
+          />
+        </section>
       </Shell>
     );
   }
@@ -145,22 +157,36 @@ export default async function FormulationVersionPage({ params }: { params: { id:
 
   return (
     <Shell user={user}>
-      <p style={{ marginBottom: 4 }}>
-        <Link href={`/formulations/${version.formulation.id}`}>← {version.formulation.product.name} / {version.formulation.name}</Link>
-      </p>
-      <h1>Version {version.versionNumber}</h1>
-      <p style={{ color: "#555" }}>
-        {version.status} · drafted by {version.author.name}
-        {version.submittedAt ? ` · submitted ${new Date(version.submittedAt).toLocaleDateString()}` : ""}
-        {version.decidedAt ? ` · decided ${new Date(version.decidedAt).toLocaleDateString()}` : ""}
-      </p>
+      <Breadcrumbs
+        items={[
+          { label: version.formulation.product.name, href: `/products/${version.formulation.product.id}` },
+          { label: version.formulation.name, href: `/formulations/${version.formulation.id}` },
+          { label: `Version ${version.versionNumber}` },
+        ]}
+      />
+      <div className="fm-page-head fm-page-head-row">
+        <div>
+          <h1>
+            {version.formulation.name} · v{version.versionNumber}
+          </h1>
+          <p>
+            Drafted by {version.author.name}
+            {version.submittedAt ? ` · submitted ${formatDate(version.submittedAt)}` : ""}
+            {version.decidedAt ? ` · decided ${formatDate(version.decidedAt)}` : ""}
+          </p>
+        </div>
+        <StatusBadge status={version.status} />
+      </div>
 
       {version.processNotes ? (
-        <p style={{ whiteSpace: "pre-wrap", background: "#f7f7f7", padding: 10, borderRadius: 6 }}>
-          {version.processNotes}
-        </p>
+        <section className="glass glass-sm fm-section fm-section-spaced">
+          <h3>Process notes</h3>
+          <p className="fm-prewrap">{version.processNotes}</p>
+        </section>
       ) : null}
 
+      <section className="glass glass-sm fm-section fm-section-spaced">
+      <h3>Actions</h3>
       <VersionActions
         versionId={version.id}
         status={version.status}
@@ -169,24 +195,25 @@ export default async function FormulationVersionPage({ params }: { params: { id:
         canRevise={canRevise}
         openRevisionRequestId={openRevisionRequest?.id ?? null}
       />
+      </section>
 
       {version.approvals.length > 0 ? (
-        <>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Decision history</h2>
-          <ul style={{ listStyle: "none", padding: 0 }}>
+        <section className="glass glass-sm fm-section fm-section-spaced">
+          <h3>Decision history</h3>
+          <ul>
             {version.approvals.map((a) => (
-              <li key={a.id} style={{ padding: "6px 0", borderBottom: "1px solid #eee", fontSize: ".9rem" }}>
-                {a.decision} by {a.approver.name} on {new Date(a.decidedAt).toLocaleDateString()}
+              <li key={a.id}>
+                {statusLabel(a.decision)} by {a.approver.name} on {formatDate(a.decidedAt)}
                 {a.comment ? ` — "${a.comment}"` : ""}
               </li>
             ))}
           </ul>
-        </>
+        </section>
       ) : null}
 
       {version.revisionRequests.length > 0 ? (
-        <>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Rework requests</h2>
+        <section className="glass glass-sm fm-section fm-section-spaced">
+          <h3>Rework requests</h3>
           <RevisionRequestsSection
             versionId={version.id}
             revisionRequests={version.revisionRequests.map((r) => ({
@@ -199,12 +226,13 @@ export default async function FormulationVersionPage({ params }: { params: { id:
             }))}
             canFile={false}
           />
-        </>
+        </section>
       ) : null}
 
-      <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Ingredient lines</h2>
+      <section className="fm-table-card fm-section-spaced">
+      <h3>Ingredient lines</h3>
       {canEditDraft && version.status === "DRAFT" && !executionUnlocked ? (
-        <p style={{ color: "#b00020", fontSize: ".85rem", marginBottom: 8 }}>
+        <p className="fm-form-error">
           Locked: the 60% advance payment hasn&apos;t been verified yet, so ingredient lines
           can&apos;t be edited on this project.
         </p>
@@ -231,10 +259,12 @@ export default async function FormulationVersionPage({ params }: { params: { id:
           supplierName: m.supplier?.name ?? null,
         }))}
       />
+      </section>
 
-      <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Trials</h2>
+      <section className="glass glass-sm fm-section fm-section-spaced">
+      <h3>Trials</h3>
       {canEditDraft && !executionUnlocked ? (
-        <p style={{ color: "#b00020", fontSize: ".85rem", marginBottom: 8 }}>
+        <p className="fm-form-error">
           Locked: the 60% advance payment hasn&apos;t been verified yet, so new trials can&apos;t
           be logged on this project.
         </p>
@@ -254,6 +284,7 @@ export default async function FormulationVersionPage({ params }: { params: { id:
         currentUserId={user.id}
         projectDocuments={projectDocuments.map((d) => ({ id: d.id, type: d.type, createdAt: d.createdAt.toISOString() }))}
       />
+      </section>
     </Shell>
   );
 }

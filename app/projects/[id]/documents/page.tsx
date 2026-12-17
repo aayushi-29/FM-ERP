@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { requireUserOrRedirect, assertProjectAccessOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { canUploadType, canManageVisibility } from "@/lib/documents/scope";
 import { UploadDocumentForm } from "./upload-document-form";
 import { DocumentRow } from "./document-row";
 import { Shell } from "@/app/components/shell";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
 import type { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
@@ -45,18 +45,26 @@ export default async function DocumentsPage({ params }: { params: { id: string }
 
   return (
     <Shell user={user}>
-      <p style={{ marginBottom: 4 }}>
-        <Link href={`/projects/${project.id}`}>← {project.name}</Link>
-      </p>
-      <h1>Documents</h1>
-      {user.role === "CLIENT" ? (
-        <p style={{ color: "#5f5f5f", fontSize: ".88rem" }}>Showing files approved for your organization.</p>
-      ) : null}
+      <Breadcrumbs
+        items={[
+          { label: "Projects", href: "/projects" },
+          { label: project.name, href: `/projects/${project.id}` },
+          { label: "Documents" },
+        ]}
+      />
+      <div className="fm-page-head">
+        <h1>Documents</h1>
+        <p>
+          {user.role === "CLIENT"
+            ? "Files approved for your organization."
+            : "Contracts, specs, trial records and other files for this project, with every version kept."}
+        </p>
+      </div>
 
       {documents.length === 0 ? (
-        <p style={{ color: "#5f5f5f" }}>No documents yet.</p>
+        <p className="fm-empty">No documents yet.</p>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0 }}>
+        <ul className="glass glass-sm fm-section fm-doc-list">
           {documents.map((doc) => (
             <DocumentRow
               key={doc.id}
@@ -81,9 +89,10 @@ export default async function DocumentsPage({ params }: { params: { id: string }
       )}
 
       {uploadableTypes.length > 0 ? (
-        <div style={{ marginTop: 16 }}>
+        <section className="glass glass-sm fm-section fm-section-spaced fm-narrow">
+          <h3>Upload a document</h3>
           <UploadDocumentForm projectId={project.id} allowedTypes={uploadableTypes} canSetVisibility={canManage} />
-        </div>
+        </section>
       ) : null}
     </Shell>
   );

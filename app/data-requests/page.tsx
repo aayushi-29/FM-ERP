@@ -3,6 +3,7 @@ import { requireUserOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { Shell } from "@/app/components/shell";
 import { DataRequestForm } from "./data-request-form";
+import { formatDate } from "@/lib/ui/format";
 
 export const metadata: Metadata = { title: "Your data" };
 
@@ -36,7 +37,7 @@ export default async function DataRequestsPage() {
           {requests.map((r) => (
             <li key={r.id}>
               {r.type === "EXPORT" ? "Data export" : "Account deletion"} — {STATUS_LABEL[r.status] ?? r.status}
-              <span className="fm-li-meta">Requested {r.requestedAt.toLocaleDateString()}</span>
+              <span className="fm-li-meta">Requested {formatDate(r.requestedAt)}</span>
             </li>
           ))}
         </ul>

@@ -1,5 +1,4 @@
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { requireUserOrRedirect, assertProjectAccessOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
@@ -13,6 +12,9 @@ import { InvoiceActions } from "./invoice-actions";
 import { ClaimPaymentForm } from "./claim-payment-form";
 import { PendingClaimActions } from "./pending-claim-actions";
 import { Shell } from "@/app/components/shell";
+import { StatusBadge } from "@/app/components/status-badge";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
+import { formatDate, formatMoney } from "@/lib/ui/format";
 
 export default async function InvoiceDetailPage({ params }: { params: { id: string } }) {
   const user = await requireUserOrRedirect();
@@ -37,126 +39,189 @@ export default async function InvoiceDetailPage({ params }: { params: { id: stri
   const totalCredited = invoice.creditNotes.reduce((sum, c) => sum + Number(c.amount), 0);
   const balance = Number(invoice.amount) - totalCredited - totalPaid;
 
+  const projectName = (
+    await prisma.project.findUnique({ where: { id: invoice.projectId }, select: { name: true } })
+  )?.name;
+  const isClient = user.role === "CLIENT";
+
   return (
     <Shell user={user}>
-      <p style={{ marginBottom: 4 }}>
-        <Link href={`/projects/${invoice.projectId}/costing`}>← Costing &amp; Invoicing</Link>
-      </p>
-      <h1>{invoice.invoiceNumber}</h1>
-      <p style={{ color: "#555" }}>
-        {invoice.status}
-        {invoice.milestoneLabel ? ` · ${invoice.milestoneLabel}` : ""}
-        {invoice.dueDate ? ` · due ${new Date(invoice.dueDate).toLocaleDateString()}` : ""}
-        {" · prepared by "}{invoice.createdBy.name}
-      </p>
-
-      <h2 style={{ fontSize: "1.05rem", marginTop: 20 }}>Lines</h2>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".9rem" }}>
-        <tbody>
-          {invoice.lines.map((l) => (
-            <tr key={l.id} style={{ borderBottom: "1px solid #eee" }}>
-              <td style={{ padding: "6px 4px" }}>{l.description}</td>
-              <td style={{ padding: "6px 4px", textAlign: "right" }}>{l.amount.toString()}</td>
-            </tr>
-          ))}
-          <tr style={{ borderBottom: "1px solid #eee" }}>
-            <td style={{ padding: "6px 4px", color: "#555" }}>Subtotal</td>
-            <td style={{ padding: "6px 4px", textAlign: "right" }}>{invoice.subtotal.toString()}</td>
-          </tr>
-          <tr style={{ borderBottom: "1px solid #eee" }}>
-            <td style={{ padding: "6px 4px", color: "#555" }}>Tax</td>
-            <td style={{ padding: "6px 4px", textAlign: "right" }}>{invoice.taxAmount.toString()}</td>
-          </tr>
-          <tr>
-            <td style={{ padding: "6px 4px", fontWeight: 600 }}>Total ({invoice.currency})</td>
-            <td style={{ padding: "6px 4px", textAlign: "right", fontWeight: 600 }}>{invoice.amount.toString()}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div style={{ background: "#f7f7f7", padding: 14, borderRadius: 8, margin: "16px 0" }}>
-        <p style={{ margin: 0 }}>Paid so far: {totalPaid.toFixed(2)} {invoice.currency}</p>
-        {totalCredited > 0 ? <p style={{ margin: "4px 0 0" }}>Credited: {totalCredited.toFixed(2)} {invoice.currency}</p> : null}
-        <p style={{ margin: "4px 0 0", fontWeight: 600 }}>Balance: {balance.toFixed(2)} {invoice.currency}</p>
+      <Breadcrumbs
+        items={
+          isClient
+            ? [
+                { label: "Portal", href: "/portal" },
+                { label: invoice.invoiceNumber },
+              ]
+            : [
+                { label: "Invoices", href: "/invoices" },
+                { label: projectName ?? "Project", href: `/projects/${invoice.projectId}/costing` },
+                { label: invoice.invoiceNumber },
+              ]
+        }
+      />
+      <div className="fm-page-head fm-page-head-row">
+        <div>
+          <h1>{invoice.invoiceNumber}</h1>
+          <p>
+            {invoice.milestoneLabel ? `${invoice.milestoneLabel} · ` : ""}
+            {invoice.dueDate ? `Due ${formatDate(invoice.dueDate)} · ` : ""}
+            Prepared by {invoice.createdBy.name}
+          </p>
+        </div>
+        <StatusBadge status={invoice.status} />
       </div>
 
-      {invoice.payments.length > 0 ? (
-        <>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 20 }}>Payments</h2>
-          <ul style={{ listStyle: "none", padding: 0 }}>
-            {invoice.payments.map((p) => (
-              <li key={p.id} style={{ padding: "6px 0", borderBottom: "1px solid #eee", fontSize: ".9rem" }}>
-                {p.amount.toString()} {invoice.currency}
-                <span style={{ color: "#5f5f5f" }}>
-                  {" · "}{new Date(p.receivedAt).toLocaleDateString()}
-                  {p.method ? ` · ${p.method}` : ""}
-                  {p.reference ? ` · ref ${p.reference}` : ""}
-                  {" · "}{p.verifiedById ? "verified" : "unverified"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+      <div className="fm-stat-row">
+        <div className="glass glass-sm fm-stat">
+          <div className="fm-stat-value">{formatMoney(invoice.amount, invoice.currency)}</div>
+          <div className="fm-stat-label">Invoice total</div>
+        </div>
+        <div className="glass glass-sm fm-stat">
+          <div className="fm-stat-value">{formatMoney(totalPaid, invoice.currency)}</div>
+          <div className="fm-stat-label">Paid so far</div>
+        </div>
+        {totalCredited > 0 ? (
+          <div className="glass glass-sm fm-stat">
+            <div className="fm-stat-value">{formatMoney(totalCredited, invoice.currency)}</div>
+            <div className="fm-stat-label">Credited</div>
+          </div>
+        ) : null}
+        <div className={`glass glass-sm fm-stat${balance > 0 ? " fm-stat-warn" : ""}`}>
+          <div className="fm-stat-value">{formatMoney(balance, invoice.currency)}</div>
+          <div className="fm-stat-label">Balance due</div>
+        </div>
+      </div>
 
-      {invoice.creditNotes.length > 0 ? (
-        <>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 20 }}>Credit notes</h2>
-          <ul style={{ listStyle: "none", padding: 0 }}>
-            {invoice.creditNotes.map((c) => (
-              <li key={c.id} style={{ padding: "6px 0", borderBottom: "1px solid #eee", fontSize: ".9rem" }}>
-                {c.amount.toString()} {invoice.currency} — {c.reason}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+      <div className="fm-detail-grid">
+        <section className="fm-table-card">
+          <h3>Invoice lines</h3>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Description</th>
+                <th scope="col" className="fm-num">
+                  Amount
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {invoice.lines.map((l) => (
+                <tr key={l.id}>
+                  <td>{l.description}</td>
+                  <td className="fm-num">{formatMoney(l.amount, invoice.currency)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td className="fm-muted">Subtotal</td>
+                <td className="fm-num">{formatMoney(invoice.subtotal, invoice.currency)}</td>
+              </tr>
+              <tr>
+                <td className="fm-muted">Tax</td>
+                <td className="fm-num">{formatMoney(invoice.taxAmount, invoice.currency)}</td>
+              </tr>
+              <tr className="fm-total-row">
+                <td>Total</td>
+                <td className="fm-num">{formatMoney(invoice.amount, invoice.currency)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </section>
+
+        <div className="fm-stack">
+          {invoice.payments.length > 0 ? (
+            <section className="glass glass-sm fm-section">
+              <h3>Payments</h3>
+              <ul>
+                {invoice.payments.map((p) => (
+                  <li key={p.id} className="fm-row-between">
+                    <span>
+                      <strong>{formatMoney(p.amount, invoice.currency)}</strong>
+                      <span className="fm-li-meta">
+                        {formatDate(p.receivedAt)}
+                        {p.method ? ` · ${p.method}` : ""}
+                        {p.reference ? ` · ref ${p.reference}` : ""}
+                      </span>
+                    </span>
+                    <span className={p.verifiedById ? "fm-badge fm-badge-good" : "fm-badge fm-badge-gold"}>
+                      {p.verifiedById ? "Verified" : "Not verified"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {invoice.creditNotes.length > 0 ? (
+            <section className="glass glass-sm fm-section">
+              <h3>Credit notes</h3>
+              <ul>
+                {invoice.creditNotes.map((c) => (
+                  <li key={c.id}>
+                    <strong>{formatMoney(c.amount, invoice.currency)}</strong>
+                    <span className="fm-li-meta">{c.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {invoice.paymentClaims.length > 0 ? (
+            <section className="glass glass-sm fm-section">
+              <h3>{isClient ? "Your payment claims" : "Payment claims"}</h3>
+              <ul>
+                {invoice.paymentClaims.map((c: (typeof invoice.paymentClaims)[number]) => (
+                  <li key={c.id}>
+                    <div className="fm-row-between">
+                      <span>
+                        <strong>{formatMoney(c.amount, invoice.currency)}</strong>
+                        <span className="fm-li-meta">
+                          {c.paymentMode} · ref {c.acknowledgementOrInvoiceNumber} · {formatDate(c.submittedAt)}
+                        </span>
+                      </span>
+                      <StatusBadge status={c.status} />
+                    </div>
+                    {c.status === "REJECTED" && c.adminNote ? (
+                      <p className="fm-form-error">Reason: {c.adminNote}</p>
+                    ) : null}
+                    {canManageInvoices(user.role) && c.status === "PENDING" ? (
+                      <PendingClaimActions claimId={c.id} />
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {invoice.payments.length === 0 && invoice.paymentClaims.length === 0 ? (
+            <section className="glass glass-sm fm-section">
+              <h3>Payments</h3>
+              <p className="fm-empty">No payments recorded yet.</p>
+            </section>
+          ) : null}
+        </div>
+      </div>
 
       {/* 29 Oct 2026 (second pass): Client payment claims — a claim never
           changes this invoice's status or creates a Payment by itself (see
           docs/decisions.md); only Admin's acknowledge/reject below does. */}
-      {user.role === "CLIENT" && invoice.status !== "PAID" && invoice.status !== "CANCELLED" ? (
-        <ClaimPaymentForm invoiceId={invoice.id} />
-      ) : null}
-
-      {invoice.paymentClaims.length > 0 ? (
-        <>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 20 }}>
-            {user.role === "CLIENT" ? "Your payment claims" : "Payment claims"}
-          </h2>
-          <ul style={{ listStyle: "none", padding: 0 }}>
-            {invoice.paymentClaims.map((c: (typeof invoice.paymentClaims)[number]) => (
-              <li key={c.id} style={{ padding: "6px 0", borderBottom: "1px solid #eee", fontSize: ".9rem" }}>
-                {c.amount.toString()} {invoice.currency} · {c.paymentMode} · ref {c.acknowledgementOrInvoiceNumber}
-                <span style={{ color: "#5f5f5f" }}>
-                  {" · "}
-                  {new Date(c.submittedAt).toLocaleDateString()} ·{" "}
-                  <strong
-                    style={{
-                      color: c.status === "ACKNOWLEDGED" ? "#2a7a2a" : c.status === "REJECTED" ? "#b00020" : "#777",
-                    }}
-                  >
-                    {c.status}
-                  </strong>
-                </span>
-                {c.status === "REJECTED" && c.adminNote ? (
-                  <div style={{ color: "#b00020", fontSize: ".85rem" }}>Reason: {c.adminNote}</div>
-                ) : null}
-                {canManageInvoices(user.role) && c.status === "PENDING" ? (
-                  <PendingClaimActions claimId={c.id} />
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </>
+      {isClient && invoice.status !== "PAID" && invoice.status !== "CANCELLED" ? (
+        <section className="glass glass-sm fm-section fm-section-spaced">
+          <ClaimPaymentForm invoiceId={invoice.id} />
+        </section>
       ) : null}
 
       {canManageInvoices(user.role) ? (
-        <InvoiceActions
-          invoiceId={invoice.id}
-          status={invoice.status}
-          payments={invoice.payments.map((p) => ({ id: p.id, verified: !!p.verifiedById }))}
-        />
+        <section className="glass glass-sm fm-section fm-section-spaced">
+          <h3>Manage this invoice</h3>
+          <InvoiceActions
+            invoiceId={invoice.id}
+            status={invoice.status}
+            payments={invoice.payments.map((p) => ({ id: p.id, verified: !!p.verifiedById }))}
+          />
+        </section>
       ) : null}
     </Shell>
   );

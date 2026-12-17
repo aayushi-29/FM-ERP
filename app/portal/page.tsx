@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { requireUserOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { Shell } from "@/app/components/shell";
+import { formatDate, formatMoney, statusLabel } from "@/lib/ui/format";
+import { StatusBadge } from "@/app/components/status-badge";
 
 export const metadata: Metadata = { title: "Client Portal" };
 
@@ -24,7 +26,7 @@ export default async function ClientPortalPage() {
     return (
       <Shell user={user}>
         <h1>Client Portal</h1>
-        <p style={{ color: "#5f5f5f" }}>Your account isn&apos;t linked to a client organization yet.</p>
+        <p className="fm-muted">Your account isn&apos;t linked to a client organization yet.</p>
       </Shell>
     );
   }
@@ -55,12 +57,6 @@ export default async function ClientPortalPage() {
     orderBy: { createdAt: "desc" },
   });
 
-  const statusBadgeClass: Record<string, string> = {
-    ACTIVE: "fm-badge fm-badge-good",
-    ON_HOLD: "fm-badge fm-badge-gold",
-    COMPLETED: "fm-badge",
-    CANCELLED: "fm-badge fm-badge-warn",
-  };
 
   return (
     <Shell user={user}>
@@ -91,11 +87,11 @@ export default async function ClientPortalPage() {
                   <Link href={`/projects/${p.id}`}>{p.name}</Link>
                 </h3>
                 <p className="fm-li-meta">
-                  {p.targetDate ? `Target ${new Date(p.targetDate).toLocaleDateString()}` : ""}
+                  {p.targetDate ? `Target ${formatDate(p.targetDate)}` : ""}
                   {p.lead ? ` · led by ${p.lead.name}` : ""}
                 </p>
               </div>
-              <span className={statusBadgeClass[p.status] ?? "fm-badge"}>{p.status}</span>
+              <StatusBadge status={p.status} />
             </div>
 
             {!p.advancePaymentVerifiedAt ? (
@@ -105,7 +101,7 @@ export default async function ClientPortalPage() {
                   <>
                     {" "}
                     <Link href={`/invoices/${advanceInvoice.id}`} style={{ fontWeight: 600 }}>
-                      Pay {advanceInvoice.amount.toString()} now →
+                      Pay {formatMoney(advanceInvoice.amount)} now →
                     </Link>
                   </>
                 ) : null}
@@ -123,8 +119,8 @@ export default async function ClientPortalPage() {
                       <li key={m.id} style={{ padding: "4px 0", borderBottom: "1px solid rgba(90,70,40,0.14)" }}>
                         {m.title}
                         <span className="fm-li-meta" style={{ display: "inline" }}>
-                          {" · "}{m.status}
-                          {m.dueDate ? ` · due ${new Date(m.dueDate).toLocaleDateString()}` : ""}
+                          {" · "}{statusLabel(m.status)}
+                          {m.dueDate ? ` · due ${formatDate(m.dueDate)}` : ""}
                         </span>
                       </li>
                     ))}
@@ -140,9 +136,9 @@ export default async function ClientPortalPage() {
                   <ul style={{ listStyle: "none", padding: 0, fontSize: ".85rem" }}>
                     {p.documents.map((d) => (
                       <li key={d.id} style={{ padding: "4px 0", borderBottom: "1px solid rgba(90,70,40,0.14)" }}>
-                        {d.type}
+                        {statusLabel(d.type)}
                         <span className="fm-li-meta" style={{ display: "inline" }}>
-                          {" · "}{new Date(d.createdAt).toLocaleDateString()}
+                          {" · "}{formatDate(d.createdAt)}
                         </span>
                       </li>
                     ))}
@@ -163,7 +159,7 @@ export default async function ClientPortalPage() {
                       <li key={inv.id} style={{ padding: "4px 0", borderBottom: "1px solid rgba(90,70,40,0.14)" }}>
                         <Link href={`/invoices/${inv.id}`}>{inv.invoiceNumber}</Link>
                         <span className="fm-li-meta" style={{ display: "inline" }}>
-                          {" · "}{inv.amount.toString()} · {inv.status}
+                          {" · "}{formatMoney(inv.amount)} · {statusLabel(inv.status)}
                           {inv.paymentStage ? ` · ${inv.paymentStage}` : ""}
                         </span>
                       </li>

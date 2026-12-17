@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { canReadCosting, canManageCosting } from "@/lib/costing/scope";
 import { MrpForm } from "./mrp-form";
 import { Shell } from "@/app/components/shell";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
+import { formatDate, formatMoney, formatNumber, statusLabel } from "@/lib/ui/format";
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const costSheet = await prisma.costSheet.findUnique({
@@ -36,80 +38,113 @@ export default async function CostSheetDetailPage({ params }: { params: { id: st
 
   await assertProjectAccessOrRedirect(user, costSheet.projectId);
 
+  const project = await prisma.project.findUnique({ where: { id: costSheet.projectId }, select: { name: true } });
+  const cur = costSheet.currency;
   const rows: [string, string][] = [
-    ["Price basis", costSheet.priceBasis],
-    ["Ingredient cost", `${costSheet.ingredientCost.toString()} ${costSheet.currency}`],
-    ["Yield %", costSheet.yieldPercent.toString()],
-    ["Wastage %", costSheet.wastagePercent.toString()],
-    ["Packaging", `${costSheet.packagingCost.toString()} ${costSheet.currency}`],
-    ["Processing", `${costSheet.processingCost.toString()} ${costSheet.currency}`],
-    ["Labour", `${costSheet.labourCost.toString()} ${costSheet.currency}`],
-    ["Testing", `${costSheet.testingCost.toString()} ${costSheet.currency}`],
-    ["Overhead", `${costSheet.overheadCost.toString()} ${costSheet.currency}`],
-    ["Units per batch", costSheet.batchSizeUnits.toString()],
+    ["Price basis", statusLabel(costSheet.priceBasis)],
+    ["Ingredient cost", formatMoney(costSheet.ingredientCost, cur)],
+    ["Yield", `${formatNumber(costSheet.yieldPercent)}%`],
+    ["Wastage", `${formatNumber(costSheet.wastagePercent)}%`],
+    ["Packaging", formatMoney(costSheet.packagingCost, cur)],
+    ["Processing", formatMoney(costSheet.processingCost, cur)],
+    ["Labour", formatMoney(costSheet.labourCost, cur)],
+    ["Testing", formatMoney(costSheet.testingCost, cur)],
+    ["Overhead", formatMoney(costSheet.overheadCost, cur)],
+    ["Units per batch", formatNumber(costSheet.batchSizeUnits)],
   ];
+  const title = `${costSheet.formulationVersion.formulation.name} v${costSheet.formulationVersion.versionNumber}`;
 
   return (
     <Shell user={user}>
-      <p style={{ marginBottom: 4 }}>
-        <Link href={`/projects/${costSheet.projectId}/costing`}>← Costing &amp; Invoicing</Link>
-      </p>
-      <h1>{costSheet.formulationVersion.formulation.name} v{costSheet.formulationVersion.versionNumber}</h1>
-      <p style={{ color: "#555" }}>
-        Prepared by {costSheet.createdBy.name} on {new Date(costSheet.createdAt).toLocaleDateString()}
-      </p>
-
-      <div style={{ background: "#f7f7f7", padding: 14, borderRadius: 8, margin: "16px 0" }}>
-        <p style={{ margin: 0, fontSize: "1.1rem" }}>
-          <strong>{costSheet.costPerUnit.toString()} {costSheet.currency}</strong> / unit
+      <Breadcrumbs
+        items={[
+          { label: "Projects", href: "/projects" },
+          { label: project?.name ?? "Project", href: `/projects/${costSheet.projectId}` },
+          { label: "Costing & Invoicing", href: `/projects/${costSheet.projectId}/costing` },
+          { label: title },
+        ]}
+      />
+      <div className="fm-page-head">
+        <h1>{title}</h1>
+        <p>
+          Cost sheet prepared by {costSheet.createdBy.name} on {formatDate(costSheet.createdAt)}
         </p>
-        <p style={{ margin: "2px 0 0", color: "#555" }}>
-          {costSheet.costPerBatch.toString()} {costSheet.currency} per batch
-        </p>
-        {costSheet.recommendedSellingPrice ? (
-          <p style={{ margin: "8px 0 0", paddingTop: 8, borderTop: "1px solid #ddd" }}>
-            Suggested selling price: <strong>{costSheet.recommendedSellingPrice.toString()} {costSheet.currency}</strong> / unit
-            {costSheet.markupPercent ? ` (${costSheet.markupPercent.toString()}% markup on cost)` : ""}
-            <br />
-            <span style={{ color: "#5f5f5f", fontSize: ".8rem" }}>
-              Suggestion only — not an approved price. Decision #4&apos;s costing formula still needs accountant
-              sign-off.
-            </span>
-          </p>
-        ) : null}
       </div>
 
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".9rem" }}>
-        <tbody>
-          {rows.map(([label, value]) => (
-            <tr key={label} style={{ borderBottom: "1px solid #eee" }}>
-              <td style={{ padding: "6px 4px", color: "#555" }}>{label}</td>
-              <td style={{ padding: "6px 4px" }}>{value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {costSheet.notes ? (
-        <p style={{ marginTop: 12, whiteSpace: "pre-wrap" }}>
-          <strong>Notes: </strong>{costSheet.notes}
+      <div className="fm-stat-row">
+        <div className="glass glass-sm fm-stat">
+          <div className="fm-stat-value">{formatMoney(costSheet.costPerUnit, cur)}</div>
+          <div className="fm-stat-label">Cost per unit</div>
+        </div>
+        <div className="glass glass-sm fm-stat">
+          <div className="fm-stat-value">{formatMoney(costSheet.costPerBatch, cur)}</div>
+          <div className="fm-stat-label">Cost per batch</div>
+        </div>
+        {costSheet.recommendedSellingPrice ? (
+          <div className="glass glass-sm fm-stat">
+            <div className="fm-stat-value">{formatMoney(costSheet.recommendedSellingPrice, cur)}</div>
+            <div className="fm-stat-label">
+              Suggested selling price
+              {costSheet.markupPercent ? ` (${formatNumber(costSheet.markupPercent)}% markup)` : ""}
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {costSheet.recommendedSellingPrice ? (
+        <p className="fm-muted fm-small fm-note">
+          The selling price is a suggestion only, not an approved price. Decision #4&apos;s costing formula still
+          needs accountant sign-off.
         </p>
       ) : null}
 
-      {costSheet.supersedes ? (
-        <p style={{ marginTop: 12, fontSize: ".88rem" }}>
-          Recalculated from <Link href={`/cost-sheets/${costSheet.supersedes.id}`}>
-            {costSheet.supersedes.costPerUnit.toString()} {costSheet.currency}/unit ({new Date(costSheet.supersedes.createdAt).toLocaleDateString()})
-          </Link>
-        </p>
-      ) : null}
-      {costSheet.supersededBy.length > 0 ? (
-        <p style={{ marginTop: 4, fontSize: ".88rem" }}>
-          Superseded by <Link href={`/cost-sheets/${costSheet.supersededBy[0]!.id}`}>
-            {costSheet.supersededBy[0]!.costPerUnit.toString()} {costSheet.currency}/unit
-          </Link>
-        </p>
-      ) : null}
+      <div className="fm-detail-grid">
+        <section className="fm-table-card">
+          <h3>Cost breakdown</h3>
+          <table>
+            <tbody>
+              {rows.map(([label, value]) => (
+                <tr key={label}>
+                  <td className="fm-muted">{label}</td>
+                  <td className="fm-num">{value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <div className="fm-stack">
+          {costSheet.notes ? (
+            <section className="glass glass-sm fm-section">
+              <h3>Notes</h3>
+              <p className="fm-prewrap">{costSheet.notes}</p>
+            </section>
+          ) : null}
+
+          {costSheet.supersedes || costSheet.supersededBy.length > 0 ? (
+            <section className="glass glass-sm fm-section">
+              <h3>History</h3>
+              <ul>
+                {costSheet.supersedes ? (
+                  <li>
+                    Recalculated from{" "}
+                    <Link href={`/cost-sheets/${costSheet.supersedes.id}`}>
+                      {formatMoney(costSheet.supersedes.costPerUnit, cur)}/unit ({formatDate(costSheet.supersedes.createdAt)})
+                    </Link>
+                  </li>
+                ) : null}
+                {costSheet.supersededBy.length > 0 ? (
+                  <li>
+                    Replaced by{" "}
+                    <Link href={`/cost-sheets/${costSheet.supersededBy[0]!.id}`}>
+                      {formatMoney(costSheet.supersededBy[0]!.costPerUnit, cur)}/unit
+                    </Link>
+                  </li>
+                ) : null}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      </div>
 
       {/* 29 Oct 2026 (second pass): MRP visibility — recommendedMrp is a
           separate, Admin-entered final price, never derived from the cost
@@ -118,9 +153,9 @@ export default async function CostSheetDetailPage({ params }: { params: { id: st
           client (canReadCosting still denies Client any access to this
           page/record at all). */}
       {canManageCosting(user.role) ? (
-        <div style={{ marginTop: 20, padding: 14, background: "#f7f7f7", borderRadius: 8 }}>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 0 }}>MRP for the client</h2>
-          <p style={{ color: "#5f5f5f", fontSize: ".85rem" }}>
+        <section className="glass glass-sm fm-section fm-section-spaced">
+          <h3>MRP for the client</h3>
+          <p className="fm-muted fm-small">
             Set the final price to charge, separate from the cost figures above. Publishing shows
             only this number — nothing else on this page — to the client.
           </p>
@@ -130,7 +165,7 @@ export default async function CostSheetDetailPage({ params }: { params: { id: st
             recommendedMrp={costSheet.recommendedMrp ? costSheet.recommendedMrp.toString() : ""}
             published={!!costSheet.mrpPublishedAt}
           />
-        </div>
+        </section>
       ) : null}
     </Shell>
   );

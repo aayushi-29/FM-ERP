@@ -5,23 +5,30 @@ import { prisma } from "@/lib/prisma";
 import { getVisibleClientOrgIds } from "@/lib/crm/scope";
 import { NewClientForm } from "./new-client-form";
 import { Shell } from "@/app/components/shell";
+import { Breadcrumbs } from "@/app/components/breadcrumbs";
+import { ListToolbar, param } from "@/app/components/list-toolbar";
 
 export const metadata: Metadata = { title: "Clients" };
 
 // Admin: full access. Project Lead: only orgs they're assigned to via a
 // project (see lib/crm/scope.ts). Internal tooling, not the final themed UI.
-export default async function ClientsPage() {
+export default async function ClientsPage({ searchParams }: { searchParams: { q?: string | string[] } }) {
   const user = await requireRoleOrRedirect(["ADMIN", "PROJECT_LEAD"]);
   const visible = await getVisibleClientOrgIds(user);
+  const q = param(searchParams.q);
 
   const clients = await prisma.clientOrganization.findMany({
-    where: visible === "ALL" ? undefined : { id: { in: visible } },
+    where: {
+      ...(visible === "ALL" ? {} : { id: { in: visible } }),
+      ...(q ? { name: { contains: q, mode: "insensitive" as const } } : {}),
+    },
     select: { id: true, name: true, _count: { select: { projects: true, contacts: true } } },
     orderBy: { name: "asc" },
   });
 
   return (
     <Shell user={user}>
+      <Breadcrumbs items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Clients" }]} />
       <div className="fm-page-head">
         <h1>Clients</h1>
       </div>
@@ -31,8 +38,10 @@ export default async function ClientsPage() {
         </p>
       ) : null}
 
+      <ListToolbar basePath="/clients" q={q} placeholder="Search clients by name" resultCount={clients.length} />
+
       {clients.length === 0 ? (
-        <p className="fm-empty">No client organizations yet.</p>
+        <p className="fm-empty">{q ? "No clients match this search." : "No client organizations yet."}</p>
       ) : (
         <div className="fm-section-grid">
           {clients.map((c) => (

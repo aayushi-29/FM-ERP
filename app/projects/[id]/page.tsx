@@ -11,6 +11,8 @@ import { NewMilestoneForm } from "./new-milestone-form";
 import { AssignForm } from "./assign-form";
 import { HandoverControl } from "./handover-control";
 import { Shell } from "@/app/components/shell";
+import { formatDate, formatMoney, statusLabel } from "@/lib/ui/format";
+import { StatusBadge } from "@/app/components/status-badge";
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const project = await prisma.project.findUnique({ where: { id: params.id }, select: { name: true } });
@@ -80,8 +82,8 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         <div className="fm-page-head">
           <h1>{project.name}</h1>
           <p className="fm-muted">
-            {project.status}
-            {project.targetDate ? ` · target ${new Date(project.targetDate).toLocaleDateString()}` : ""}
+            {statusLabel(project.status)}
+            {project.targetDate ? ` · target ${formatDate(project.targetDate)}` : ""}
             {project.lead ? ` · led by ${project.lead.name}` : ""}
           </p>
         </div>
@@ -93,7 +95,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
               <>
                 {" "}
                 <Link href={`/invoices/${advanceInvoice.id}`} style={{ fontWeight: 600 }}>
-                  Pay {advanceInvoice.amount.toString()} {advanceInvoice.currency} now →
+                  Pay {formatMoney(advanceInvoice.amount, advanceInvoice.currency)} now →
                 </Link>{" "}
                 — send us your payment details there and we&apos;ll confirm it.
               </>
@@ -107,7 +109,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
           <div className="fm-stat-row">
             <div className="glass glass-sm fm-stat">
               <div className="fm-stat-value">
-                {publishedMrp.recommendedMrp.toString()} {publishedMrp.currency}
+                {formatMoney(publishedMrp.recommendedMrp, publishedMrp.currency)}
               </div>
               <div className="fm-stat-label">MRP</div>
             </div>
@@ -142,9 +144,9 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
                     <span className={taskStatusBadgeClass[t.status]}>{taskStatusLabel[t.status] ?? t.status}</span>
                     <span className="fm-li-meta">
                       {t.assignee ? `${t.assignee.name} · ` : ""}
-                      {t.dueDate ? `due ${new Date(t.dueDate).toLocaleDateString()}` : "no due date"}
-                      {t.assignedAt ? ` · assigned ${new Date(t.assignedAt).toLocaleDateString()}` : ""}
-                      {t.completedAt ? ` · completed ${new Date(t.completedAt).toLocaleDateString()}` : ""}
+                      {t.dueDate ? `due ${formatDate(t.dueDate)}` : "no due date"}
+                      {t.assignedAt ? ` · assigned ${formatDate(t.assignedAt)}` : ""}
+                      {t.completedAt ? ` · completed ${formatDate(t.completedAt)}` : ""}
                     </span>
                   </li>
                 ))}
@@ -213,9 +215,9 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
   return (
     <Shell user={user}>
       <h1>{project.name}</h1>
-      <p style={{ color: "#555" }}>
-        {project.clientOrg.name} · {project.status}
-        {project.targetDate ? ` · target ${new Date(project.targetDate).toLocaleDateString()}` : ""}
+      <p className="fm-muted">
+        {project.clientOrg.name} · {statusLabel(project.status)}
+        {project.targetDate ? ` · target ${formatDate(project.targetDate)}` : ""}
         {" · led by "}{project.lead.name}
       </p>
 
@@ -238,7 +240,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         </div>
       ) : null}
 
-      <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Team</h2>
+      <h2 className="fm-subhead">Team</h2>
       <ul>
         {project.assignments.map((a) => (
           <li key={a.id}>{a.user.name} — {a.user.role}</li>
@@ -246,7 +248,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
       </ul>
       {canManage ? <AssignForm projectId={project.id} candidates={candidates} /> : null}
 
-      <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Tasks</h2>
+      <h2 className="fm-subhead">Tasks</h2>
       <TaskList
         tasks={project.tasks.map((t) => ({
           id: t.id,
@@ -266,7 +268,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         </div>
       ) : null}
 
-      <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Milestones</h2>
+      <h2 className="fm-subhead">Milestones</h2>
       <MilestoneList
         milestones={project.milestones.map((m) => ({
           id: m.id,
@@ -286,22 +288,22 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         </div>
       ) : null}
 
-      <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Products &amp; formulations</h2>
-      <p style={{ color: "#555", fontSize: ".9rem" }}>
+      <h2 className="fm-subhead">Products &amp; formulations</h2>
+      <p className="fm-muted">
         Track recipes, process notes, trials, and client approvals for this project.
       </p>
       <Link href={`/projects/${project.id}/products`}>Open products →</Link>
 
-      <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Documents</h2>
-      <p style={{ color: "#555", fontSize: ".9rem" }}>
+      <h2 className="fm-subhead">Documents</h2>
+      <p className="fm-muted">
         Contracts, technical specs, trial records, and anything shared with the client.
       </p>
       <Link href={`/projects/${project.id}/documents`}>Open documents →</Link>
 
       {user.role !== "NPD_EXECUTIVE" ? (
         <>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Costing &amp; Invoicing</h2>
-          <p style={{ color: "#555", fontSize: ".9rem" }}>
+          <h2 className="fm-subhead">Costing &amp; Invoicing</h2>
+          <p className="fm-muted">
             Cost sheets, expenses, and invoices for this project.
           </p>
           <Link href={`/projects/${project.id}/costing`}>Open costing &amp; invoicing →</Link>
@@ -310,8 +312,8 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
 
       {user.role === "ADMIN" && project.status !== "COMPLETED" ? (
         <>
-          <h2 style={{ fontSize: "1.05rem", marginTop: 24 }}>Final handover</h2>
-          <p style={{ color: "#555", fontSize: ".9rem" }}>
+          <h2 className="fm-subhead">Final handover</h2>
+          <p className="fm-muted">
             Marks the project complete. Blocked until the 15% final payment is verified.
           </p>
           <HandoverControl projectId={project.id} />
