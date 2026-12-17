@@ -76,6 +76,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
           storageKey,
           fileName: file.name.slice(0, 200),
           fileSizeBytes: file.size,
+          uploadedById: actor.id,
         },
       });
 

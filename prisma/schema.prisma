@@ -101,6 +101,9 @@ model User {
   dataRequestsMade      DataSubjectRequest[] @relation("DataSubjectRequester")
   dataRequestsResolved  DataSubjectRequest[] @relation("DataSubjectResolver")
 
+  // 17 Dec 2026: who uploaded each document version (admin Uploads page).
+  documentVersionsUploaded DocumentVersion[] @relation("DocumentVersionUploader")
+
   @@index([clientOrgId])
 }
 
@@ -581,9 +584,17 @@ model DocumentVersion {
   fileName      String
   fileSizeBytes Int
   uploadedAt    DateTime @default(now())
+  // 17 Dec 2026: a later version can be uploaded by someone other than the
+  // person who created the document, so each version records its own
+  // uploader. Nullable only for rows from before this column existed that
+  // the migration couldn't backfill; read it as `uploadedBy ?? document
+  // .uploadedBy`.
+  uploadedById  String?
+  uploadedBy    User?    @relation("DocumentVersionUploader", fields: [uploadedById], references: [id])
 
   @@unique([documentId, versionNumber])
   @@index([documentId])
+  @@index([uploadedAt])
 }
 
 // ---------- Commercial: costing, invoicing, payments ----------
@@ -1033,6 +1044,7 @@ model RawMaterialAttachment {
   uploadedAt    DateTime    @default(now())
 
   @@index([rawMaterialId])
+  @@index([uploadedAt])
 }
 
 // In-app only — no email/SMS infra exists or is being built on this branch.

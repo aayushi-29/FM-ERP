@@ -39,6 +39,7 @@ function linksForRole(role: SessionUser["role"]): NavLink[] {
     links.push(
       { href: "/invoices", label: "Invoices" },
       { href: "/admin/users", label: "Users" },
+      { href: "/admin/uploads", label: "Uploads" },
       { href: "/admin/audit-log", label: "Audit log" },
       { href: "/admin/data-requests", label: "Data requests" }
     );
@@ -59,6 +60,7 @@ function paletteItemsForRole(role: SessionUser["role"], links: NavLink[]): Palet
     "/raw-materials": "Suppliers, stock and batches",
     "/invoices": "Billing and payments",
     "/admin/users": "Team accounts and roles",
+    "/admin/uploads": "Every photo and file uploaded",
     "/admin/audit-log": "Who changed what",
   };
   const KEYWORDS: Record<string, string> = {
@@ -66,6 +68,7 @@ function paletteItemsForRole(role: SessionUser["role"], links: NavLink[]): Palet
     "/raw-materials": "inventory stock supplier batch",
     "/invoices": "billing payment finance money",
     "/admin/users": "team accounts roles",
+    "/admin/uploads": "photos files documents images coa attachments",
     "/admin/audit-log": "history activity log",
   };
   const items: PaletteItem[] = links.map((l) => ({ label: l.label, href: l.href, hint: HINTS[l.href], keywords: KEYWORDS[l.href] }));

@@ -214,7 +214,7 @@ export default async function RawMaterialsPage({
                 {visibleMaterials.map((m) => {
                   const isLow = m.reorderThreshold != null && Number(m.stockOnHand) <= Number(m.reorderThreshold);
                   return (
-                    <tr key={m.id}>
+                    <tr key={m.id} id={`material-${m.id}`}>
                       <td>{m.name}</td>
                       <td>{m.category.charAt(0) + m.category.slice(1).toLowerCase()}</td>
                       <td>{m.supplier?.name ?? "—"}</td>
