@@ -13,6 +13,7 @@ export type SignInFailureReason =
   | "unknown_email"
   | "wrong_password"
   | "inactive_account"
+  | "wrong_account_type"
   | "rate_limited"
   | "wrong_two_step_code";
 

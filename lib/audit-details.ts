@@ -46,6 +46,19 @@ export function summarizeAuditDetails(action: string, before: Json, after: Json)
       const reason = describeSignInFailure(a?.reason);
       if (reason) parts.push(reason);
     }
+    if (action.startsWith("auth.password_reset")) {
+      const RESET_NOTES: Record<string, string> = {
+        no_account: "no account with this email, nothing sent",
+        inactive_account: "account is closed, nothing sent",
+        root_admin: "root admin, reset from outside not allowed",
+        not_configured: "email isn't set up, nothing sent",
+        invalid_recipient: "email address can't receive mail",
+        failed: "email service failed",
+      };
+      const note = RESET_NOTES[String(a?.result ?? a?.reason ?? "")];
+      if (note) parts.push(note);
+      else if (a?.emailSent === true) parts.push("link emailed");
+    }
     if (typeof a?.email === "string") parts.push(a.email);
     if (typeof a?.ip === "string") parts.push(a.ip);
     return parts.join(" · ");

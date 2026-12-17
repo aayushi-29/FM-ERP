@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ACCOUNT_TYPES, type AccountType } from "@/lib/auth/account-type";
+import "./account.css";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // 17 Dec 2026: which kind of account this is. The server checks it
+  // against the account, so a wrong pick only gets a "choose X" message.
+  const [accountType, setAccountType] = useState<AccountType | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -45,13 +51,17 @@ export default function LoginPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!accountType) {
+      setError("Choose Root admin, Admin or User first.");
+      return;
+    }
     setSubmitting(true);
 
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, accountType }),
       });
 
       if (!res.ok) {
@@ -166,6 +176,27 @@ export default function LoginPage() {
         <p className="fm-muted fm-login-sub">Welcome back to Food Monk ERP.</p>
 
         <form onSubmit={handleSubmit} className="fm-login-form">
+          <fieldset className="fm-login-type">
+            <legend>Sign in as</legend>
+            <div className="fm-login-type-options" role="radiogroup">
+              {ACCOUNT_TYPES.map((t) => (
+                <label key={t.id} className={accountType === t.id ? "fm-login-type-option is-on" : "fm-login-type-option"}>
+                  <input
+                    type="radio"
+                    name="accountType"
+                    value={t.id}
+                    checked={accountType === t.id}
+                    onChange={() => {
+                      setAccountType(t.id);
+                      setError(null);
+                    }}
+                    required
+                  />
+                  {t.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <label htmlFor="email">
             Email
             <input
@@ -201,6 +232,16 @@ export default function LoginPage() {
           <button type="submit" disabled={submitting} className="fm-login-submit">
             {submitting ? "Signing in…" : "Sign in"}
           </button>
+          {accountType === "admin" || accountType === "user" ? (
+            <p className="fm-login-forgot">
+              <Link href={`/forgot-password?type=${accountType}`}>Forgot password?</Link>
+            </p>
+          ) : accountType === "root" ? (
+            <p className="fm-muted fm-login-forgot">
+              The root admin can&apos;t reset the password from here. Sign in and use Change password in your account
+              menu.
+            </p>
+          ) : null}
         </form>
 
         <p className="fm-muted fm-login-footnote">

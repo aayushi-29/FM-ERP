@@ -8,10 +8,14 @@ import { isSameOrigin } from "@/lib/security/origin";
 import { createTwoStepChallenge } from "@/lib/auth/two-step";
 import { isLoginRateLimited, clearEmailAttempts, clientIp } from "@/lib/security/rate-limit";
 import { logSignIn, logSignInFailure } from "@/lib/auth/sign-in-log";
+import { accountTypeLabel, accountTypeOf } from "@/lib/auth/account-type";
 
 const bodySchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
+  // 17 Dec 2026: which kind of account the person chose on the sign-in
+  // screen. Checked against the account below; it grants nothing.
+  accountType: z.enum(["root", "admin", "user"]),
 });
 
 export async function POST(request: Request) {
@@ -22,9 +26,9 @@ export async function POST(request: Request) {
   const json = await request.json().catch(() => null);
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid email or password" }, { status: 400 });
+    return NextResponse.json({ error: "Choose an account type, then enter your email and password." }, { status: 400 });
   }
-  const { email, password } = parsed.data;
+  const { email, password, accountType } = parsed.data;
 
   // Rate-limited per email and, more loosely, per network address, with
   // counts kept in the database so every server instance shares them
@@ -59,6 +63,20 @@ export async function POST(request: Request) {
   if (!valid) {
     await logSignInFailure(email, "wrong_password", user);
     return genericError;
+  }
+
+  // Only told once the password is right, so it reveals nothing to someone
+  // guessing. The person simply picked the wrong option above the form.
+  const actualType = accountTypeOf(user);
+  if (actualType !== accountType) {
+    await logSignInFailure(email, "wrong_account_type", user);
+    return NextResponse.json(
+      {
+        error: `This is not ${accountType === "admin" ? "an" : "a"} ${accountTypeLabel(accountType)} account. Choose ${accountTypeLabel(actualType)} and sign in again.`,
+        accountType: actualType,
+      },
+      { status: 401 }
+    );
   }
 
   // Upgrade an older, weaker hash now that we have the correct password.

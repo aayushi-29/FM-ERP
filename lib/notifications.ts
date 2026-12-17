@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
+import { scheduleNotificationEmails } from "@/lib/email/notification-emails";
 
 type DbClient = typeof prisma | Prisma.TransactionClient;
 
-// In-app notifications only — no email/SMS infra exists or is being built
-// on this branch. "It should show notifications for client and company
+// In-app notifications, with an email copy of approval notices when email
+// is set up (lib/email/notification-emails.ts, 17 Dec 2026). "It should show notifications for client and company
 // both" (payment events) is read as: every Admin, the project's assigned
 // Project Lead and NPD Executive(s) count as "company"; every active
 // CLIENT user belonging to the project's ClientOrganization counts as
@@ -114,6 +115,7 @@ export async function notify(
       urgent: entry.urgent ?? false,
     })),
   });
+  scheduleNotificationEmails();
 }
 
 // 29 Oct 2026 (fourth pass): direct, explicit recipients — for the new
@@ -141,6 +143,7 @@ export async function notifyUsers(
       urgent: entry.urgent ?? false,
     })),
   });
+  scheduleNotificationEmails();
 }
 
 // 29 Oct 2026: stock-monitoring addition. RawMaterial is a company-wide
@@ -170,6 +173,7 @@ export async function notifyCompanyWide(
       urgent: entry.urgent ?? false,
     })),
   });
+  scheduleNotificationEmails();
 }
 
 // 29 Oct 2026 (fourth pass): same shape as notifyCompanyWide above, but for
@@ -198,4 +202,5 @@ export async function notifyRoleWide(
       urgent: entry.urgent ?? false,
     })),
   });
+  scheduleNotificationEmails();
 }

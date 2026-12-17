@@ -36,22 +36,22 @@ enum Role {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  email         String   @unique
-  passwordHash  String
-  name          String
-  role          Role
-  active        Boolean  @default(true)
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  passwordHash         String
+  name                 String
+  role                 Role
+  active               Boolean   @default(true)
   // 17 Dec 2026: the main admin (admin@gmail.com for now) is a flag, not a
   // hard-coded email, so it can move to another Admin later. Only a main
   // admin manages Admin accounts and permanently removes users; no other
   // Admin can change, deactivate or delete a main admin. Rules live in
   // lib/users/permissions.ts and are enforced in the /api/users routes.
-  isMainAdmin   Boolean  @default(false)
+  isMainAdmin          Boolean   @default(false)
   // Set when a user with linked history (projects, invoices, audit entries)
   // is deleted: the row stays so that history still names a person, but
   // the account can never sign in again and its email is freed.
-  deletedAt     DateTime?
+  deletedAt            DateTime?
   // 17 Dec 2026: two-step sign-in for admins (lib/auth/two-step.ts). The
   // secrets are encrypted with MFA_ENCRYPTION_KEY; "pending" holds a new
   // secret until the admin proves their app works with a first code.
@@ -59,39 +59,39 @@ model User {
   totpPendingSecretEnc String?
   totpEnabledAt        DateTime?
   totpLastStep         Int?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   // Decision #2: a CLIENT user belongs to exactly one client organization.
   // PROJECT_LEAD / NPD_EXECUTIVE scope comes from ProjectAssignment instead.
-  clientOrgId   String?
-  clientOrg     ClientOrganization? @relation(fields: [clientOrgId], references: [id])
+  clientOrgId String?
+  clientOrg   ClientOrganization? @relation(fields: [clientOrgId], references: [id])
 
-  projectsLed       Project[]          @relation("ProjectLead")
+  projectsLed        Project[]            @relation("ProjectLead")
   projectAssignments ProjectAssignment[]
-  tasksAssigned      Task[]            @relation("TaskAssignee")
+  tasksAssigned      Task[]               @relation("TaskAssignee")
   formulationEdits   FormulationVersion[] @relation("FormulationAuthor")
-  approvals          Approval[]        @relation("Approver")
-  documentsUploaded  Document[]        @relation("DocumentUploader")
-  costSheetsPrepared CostSheet[]       @relation("CostSheetAuthor")
-  invoicesCreated    Invoice[]         @relation("InvoiceAuthor")
-  paymentsRecorded   Payment[]         @relation("PaymentRecorder")
-  paymentsVerified   Payment[]         @relation("PaymentVerifier")
-  creditNotesIssued  CreditNote[]      @relation("CreditNoteIssuer")
-  expensesLogged     ProjectExpense[]  @relation("ExpenseAuthor")
-  auditEntries       AuditLog[]        @relation("AuditActor")
+  approvals          Approval[]           @relation("Approver")
+  documentsUploaded  Document[]           @relation("DocumentUploader")
+  costSheetsPrepared CostSheet[]          @relation("CostSheetAuthor")
+  invoicesCreated    Invoice[]            @relation("InvoiceAuthor")
+  paymentsRecorded   Payment[]            @relation("PaymentRecorder")
+  paymentsVerified   Payment[]            @relation("PaymentVerifier")
+  creditNotesIssued  CreditNote[]         @relation("CreditNoteIssuer")
+  expensesLogged     ProjectExpense[]     @relation("ExpenseAuthor")
+  auditEntries       AuditLog[]           @relation("AuditActor")
   sessions           Session[]
   mfaBackupCodes     MfaBackupCode[]
   mfaChallenges      MfaChallenge[]
 
   // "Changed - Working Logic" branch additions.
-  notifications                   Notification[]           @relation("NotificationRecipient")
-  revisionRequestsFiled           RevisionRequest[]        @relation("RevisionRequester")
-  rawMaterialAttachmentsUploaded  RawMaterialAttachment[]   @relation("RawMaterialAttachmentUploader")
+  notifications                  Notification[]          @relation("NotificationRecipient")
+  revisionRequestsFiled          RevisionRequest[]       @relation("RevisionRequester")
+  rawMaterialAttachmentsUploaded RawMaterialAttachment[] @relation("RawMaterialAttachmentUploader")
 
   // 29 Oct 2026 additions (Proposal workflow + stock monitoring).
-  proposalsAuthored     Proposal[]      @relation("ProposalAuthor")
-  proposalsReviewed     Proposal[]      @relation("ProposalReviewer")
+  proposalsAuthored      Proposal[]      @relation("ProposalAuthor")
+  proposalsReviewed      Proposal[]      @relation("ProposalReviewer")
   stockMovementsRecorded StockMovement[] @relation("StockMovementRecorder")
 
   // 29 Oct 2026 (second pass) additions.
@@ -105,8 +105,8 @@ model User {
   rawMaterialsApproved RawMaterial[] @relation("RawMaterialApprovedBy")
 
   // 11 Nov 2026: category-aware stock batches — confirmed with the user.
-  stockBatchesRecorded         StockBatch[]         @relation("StockBatchRecorder")
-  stockBatchMovementsRecorded  StockBatchMovement[]  @relation("StockBatchMovementRecorder")
+  stockBatchesRecorded        StockBatch[]         @relation("StockBatchRecorder")
+  stockBatchMovementsRecorded StockBatchMovement[] @relation("StockBatchMovementRecorder")
 
   // 12 Nov 2026, "legal-compliance" branch: lightweight consent-tracking,
   // additive only — see docs/decisions.md item #19. Null means "has not
@@ -117,11 +117,12 @@ model User {
   // checking "is this column non-null".
   policiesAcceptedAt   DateTime?
   policiesVersion      String?
-  dataRequestsMade      DataSubjectRequest[] @relation("DataSubjectRequester")
-  dataRequestsResolved  DataSubjectRequest[] @relation("DataSubjectResolver")
+  dataRequestsMade     DataSubjectRequest[] @relation("DataSubjectRequester")
+  dataRequestsResolved DataSubjectRequest[] @relation("DataSubjectResolver")
 
   // 17 Dec 2026: who uploaded each document version (admin Uploads page).
-  documentVersionsUploaded DocumentVersion[] @relation("DocumentVersionUploader")
+  documentVersionsUploaded DocumentVersion[]    @relation("DocumentVersionUploader")
+  passwordResetTokens      PasswordResetToken[]
 
   @@index([clientOrgId])
 }
@@ -146,16 +147,16 @@ enum DataRequestStatus {
 }
 
 model DataSubjectRequest {
-  id           String             @id @default(cuid())
+  id           String            @id @default(cuid())
   userId       String
-  user         User               @relation("DataSubjectRequester", fields: [userId], references: [id])
+  user         User              @relation("DataSubjectRequester", fields: [userId], references: [id])
   type         DataRequestType
-  status       DataRequestStatus  @default(OPEN)
+  status       DataRequestStatus @default(OPEN)
   note         String?
-  requestedAt  DateTime           @default(now())
+  requestedAt  DateTime          @default(now())
   resolvedAt   DateTime?
   resolvedById String?
-  resolvedBy   User?              @relation("DataSubjectResolver", fields: [resolvedById], references: [id])
+  resolvedBy   User?             @relation("DataSubjectResolver", fields: [resolvedById], references: [id])
 
   @@index([status])
   @@index([userId])
@@ -221,14 +222,14 @@ model ClientOrganization {
 }
 
 model ClientContact {
-  id            String   @id @default(cuid())
-  clientOrgId   String
-  clientOrg     ClientOrganization @relation(fields: [clientOrgId], references: [id])
-  name          String
-  email         String?
-  phone         String?
-  isPrimary     Boolean  @default(false)
-  createdAt     DateTime @default(now())
+  id          String             @id @default(cuid())
+  clientOrgId String
+  clientOrg   ClientOrganization @relation(fields: [clientOrgId], references: [id])
+  name        String
+  email       String?
+  phone       String?
+  isPrimary   Boolean            @default(false)
+  createdAt   DateTime           @default(now())
 
   @@index([clientOrgId])
 }
@@ -258,19 +259,19 @@ enum LeadStatus {
 }
 
 model Lead {
-  id          String     @id @default(cuid())
-  companyName String
-  contactName String
-  email       String?
-  phone       String?
-  status      LeadStatus @default(OPEN)
-  notes       String?
-  createdAt   DateTime   @default(now())
+  id                   String     @id @default(cuid())
+  companyName          String
+  contactName          String
+  email                String?
+  phone                String?
+  status               LeadStatus @default(OPEN)
+  notes                String?
+  createdAt            DateTime   @default(now())
   convertedToProjectId String?
 
   // 29 Oct 2026: Proposal workflow — see Proposal model below and
   // docs/decisions.md's "Proposal/Quotation workflow" note.
-  proposals   Proposal[]
+  proposals Proposal[]
 }
 
 // Confirmed with the user (29 Oct 2026) to be built: "Create Proposal →
@@ -299,9 +300,9 @@ enum ProposalStatus {
 }
 
 model Proposal {
-  id        String   @id @default(cuid())
-  leadId    String
-  lead      Lead     @relation(fields: [leadId], references: [id])
+  id     String @id @default(cuid())
+  leadId String
+  lead   Lead   @relation(fields: [leadId], references: [id])
 
   // Each revision loop ("client asked for changes") creates a new Proposal
   // row rather than mutating the sent one, mirroring FormulationVersion's
@@ -312,10 +313,10 @@ model Proposal {
   previousVersion   Proposal?  @relation("ProposalHistory", fields: [previousVersionId], references: [id])
   nextVersions      Proposal[] @relation("ProposalHistory")
 
-  status      ProposalStatus @default(DRAFT)
-  title       String
-  content     String
-  validUntil  DateTime?
+  status     ProposalStatus @default(DRAFT)
+  title      String
+  content    String
+  validUntil DateTime?
 
   preparedById String
   preparedBy   User   @relation("ProposalAuthor", fields: [preparedById], references: [id])
@@ -323,7 +324,7 @@ model Proposal {
   // Set when an Admin/Project Lead approves it out of INTERNAL_REVIEW,
   // moving it to SENT.
   reviewedById String?
-  reviewedBy   User?   @relation("ProposalReviewer", fields: [reviewedById], references: [id])
+  reviewedBy   User?     @relation("ProposalReviewer", fields: [reviewedById], references: [id])
   reviewNotes  String?
   sentAt       DateTime?
 
@@ -349,17 +350,17 @@ enum ProjectStatus {
 }
 
 model Project {
-  id          String        @id @default(cuid())
+  id          String             @id @default(cuid())
   name        String
   clientOrgId String
   clientOrg   ClientOrganization @relation(fields: [clientOrgId], references: [id])
   leadId      String
-  lead        User          @relation("ProjectLead", fields: [leadId], references: [id])
-  status      ProjectStatus @default(ACTIVE)
+  lead        User               @relation("ProjectLead", fields: [leadId], references: [id])
+  status      ProjectStatus      @default(ACTIVE)
   scope       String?
   targetDate  DateTime?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   // Decision #5 (superseded, "Changed - Working Logic" branch): payment
   // milestones are now a fixed 60/25/15 split (see PaymentStage below),
@@ -372,15 +373,15 @@ model Project {
   // always a human (Admin) confirming an offline/email acknowledgement.
   advancePaymentVerifiedAt DateTime?
 
-  assignments ProjectAssignment[]
-  tasks       Task[]
-  milestones  Milestone[]
-  products    Product[]
-  documents   Document[]
-  costSheets  CostSheet[]
-  invoices    Invoice[]
-  expenses    ProjectExpense[]
-  activity    ProjectActivity[]
+  assignments   ProjectAssignment[]
+  tasks         Task[]
+  milestones    Milestone[]
+  products      Product[]
+  documents     Document[]
+  costSheets    CostSheet[]
+  invoices      Invoice[]
+  expenses      ProjectExpense[]
+  activity      ProjectActivity[]
   notifications Notification[]
 
   @@index([clientOrgId])
@@ -492,25 +493,25 @@ enum FormulationVersionStatus {
 }
 
 model FormulationVersion {
-  id                 String   @id @default(cuid())
-  formulationId      String
-  formulation        Formulation @relation(fields: [formulationId], references: [id])
-  versionNumber      Int
-  status             FormulationVersionStatus @default(DRAFT)
-  previousVersionId  String?
-  previousVersion    FormulationVersion? @relation("FormulationHistory", fields: [previousVersionId], references: [id])
-  nextVersions       FormulationVersion[] @relation("FormulationHistory")
-  authorId           String
-  author             User     @relation("FormulationAuthor", fields: [authorId], references: [id])
-  processNotes       String?
-  createdAt          DateTime @default(now())
-  submittedAt        DateTime?
-  decidedAt          DateTime?
+  id                String                   @id @default(cuid())
+  formulationId     String
+  formulation       Formulation              @relation(fields: [formulationId], references: [id])
+  versionNumber     Int
+  status            FormulationVersionStatus @default(DRAFT)
+  previousVersionId String?
+  previousVersion   FormulationVersion?      @relation("FormulationHistory", fields: [previousVersionId], references: [id])
+  nextVersions      FormulationVersion[]     @relation("FormulationHistory")
+  authorId          String
+  author            User                     @relation("FormulationAuthor", fields: [authorId], references: [id])
+  processNotes      String?
+  createdAt         DateTime                 @default(now())
+  submittedAt       DateTime?
+  decidedAt         DateTime?
 
-  ingredientLines IngredientLine[]
-  trials          Trial[]
-  costSheets      CostSheet[]
-  approvals       Approval[]
+  ingredientLines          IngredientLine[]
+  trials                   Trial[]
+  costSheets               CostSheet[]
+  approvals                Approval[]
   // "After approval add rework section when client changes their
   // requirements" — a Client can only file a RevisionRequest against an
   // APPROVED version (app/api/formulation-versions/[id]/revision-requests
@@ -525,15 +526,15 @@ model FormulationVersion {
 }
 
 model IngredientLine {
-  id                   String   @id @default(cuid())
+  id                   String             @id @default(cuid())
   formulationVersionId String
   formulationVersion   FormulationVersion @relation(fields: [formulationVersionId], references: [id])
   materialName         String
   rawMaterialId        String?
-  rawMaterial          RawMaterial? @relation(fields: [rawMaterialId], references: [id])
-  quantity             Decimal  @db.Decimal(14, 4)
+  rawMaterial          RawMaterial?       @relation(fields: [rawMaterialId], references: [id])
+  quantity             Decimal            @db.Decimal(14, 4)
   unit                 String
-  percentage           Decimal? @db.Decimal(6, 3)
+  percentage           Decimal?           @db.Decimal(6, 3)
   technicalNotes       String?
 
   @@index([formulationVersionId])
@@ -546,17 +547,17 @@ enum TrialStatus {
 }
 
 model Trial {
-  id                   String   @id @default(cuid())
+  id                   String             @id @default(cuid())
   formulationVersionId String
   formulationVersion   FormulationVersion @relation(fields: [formulationVersionId], references: [id])
   conductedById        String
-  status               TrialStatus @default(PLANNED)
+  status               TrialStatus        @default(PLANNED)
   parameters           String?
   results              String?
   reviewerNotes        String?
-  materialLotUsed      String?   // free-text reference only in MVP — full lot ledger is Phase 2
-  quantityConsumed     Decimal?  @db.Decimal(14, 4)
-  conductedAt           DateTime @default(now())
+  materialLotUsed      String? // free-text reference only in MVP — full lot ledger is Phase 2
+  quantityConsumed     Decimal?           @db.Decimal(14, 4)
+  conductedAt          DateTime           @default(now())
 
   attachments TrialAttachment[]
 
@@ -564,9 +565,9 @@ model Trial {
 }
 
 model TrialAttachment {
-  id        String   @id @default(cuid())
-  trialId   String
-  trial     Trial    @relation(fields: [trialId], references: [id])
+  id         String   @id @default(cuid())
+  trialId    String
+  trial      Trial    @relation(fields: [trialId], references: [id])
   documentId String
   document   Document @relation(fields: [documentId], references: [id])
 
@@ -581,14 +582,14 @@ enum ApprovalDecision {
 }
 
 model Approval {
-  id                   String   @id @default(cuid())
+  id                   String              @id @default(cuid())
   formulationVersionId String?
   formulationVersion   FormulationVersion? @relation(fields: [formulationVersionId], references: [id])
   approverId           String
-  approver             User     @relation("Approver", fields: [approverId], references: [id])
+  approver             User                @relation("Approver", fields: [approverId], references: [id])
   decision             ApprovalDecision
   comment              String?
-  decidedAt            DateTime @default(now())
+  decidedAt            DateTime            @default(now())
 
   @@index([formulationVersionId])
 }
@@ -598,7 +599,7 @@ model Approval {
 enum DocumentType {
   CONTRACT
   TECHNICAL_SPEC
-  FORMULATION_SUMMARY   // the client-approved view — distinct from the full recipe
+  FORMULATION_SUMMARY // the client-approved view — distinct from the full recipe
   TRIAL_RECORD
   COMMERCIAL
   OTHER
@@ -610,14 +611,14 @@ enum DocumentVisibility {
 }
 
 model Document {
-  id         String       @id @default(cuid())
-  projectId  String
-  project    Project      @relation(fields: [projectId], references: [id])
-  type       DocumentType
-  visibility DocumentVisibility @default(INTERNAL_ONLY)
+  id           String             @id @default(cuid())
+  projectId    String
+  project      Project            @relation(fields: [projectId], references: [id])
+  type         DocumentType
+  visibility   DocumentVisibility @default(INTERNAL_ONLY)
   uploadedById String
-  uploadedBy   User       @relation("DocumentUploader", fields: [uploadedById], references: [id])
-  createdAt  DateTime     @default(now())
+  uploadedBy   User               @relation("DocumentUploader", fields: [uploadedById], references: [id])
+  createdAt    DateTime           @default(now())
 
   versions         DocumentVersion[]
   trialAttachments TrialAttachment[]
@@ -630,7 +631,7 @@ model DocumentVersion {
   documentId    String
   document      Document @relation(fields: [documentId], references: [id])
   versionNumber Int
-  storageKey    String   // private object-storage key, never a public URL
+  storageKey    String // private object-storage key, never a public URL
   fileName      String
   fileSizeBytes Int
   uploadedAt    DateTime @default(now())
@@ -665,13 +666,13 @@ enum CostPriceBasis {
 }
 
 model CostSheet {
-  id                   String   @id @default(cuid())
+  id                   String             @id @default(cuid())
   projectId            String
-  project              Project  @relation(fields: [projectId], references: [id])
+  project              Project            @relation(fields: [projectId], references: [id])
   formulationVersionId String
   formulationVersion   FormulationVersion @relation(fields: [formulationVersionId], references: [id])
   createdById          String
-  createdBy            User     @relation("CostSheetAuthor", fields: [createdById], references: [id])
+  createdBy            User               @relation("CostSheetAuthor", fields: [createdById], references: [id])
   priceBasis           CostPriceBasis
   // Ingredient cost is entered explicitly here, not auto-derived from
   // RawMaterial pricing — there's no reliable per-unit material price
@@ -679,17 +680,17 @@ model CostSheet {
   // RawMaterial.defaultCostPerUnit (below) exists only as an optional
   // *suggestion* the UI can total up from the recipe; this field is what's
   // actually recorded, and recording it is what makes it auditable.
-  ingredientCost       Decimal  @db.Decimal(14, 2)
-  yieldPercent         Decimal  @db.Decimal(6, 3)
-  wastagePercent       Decimal  @db.Decimal(6, 3)
-  packagingCost        Decimal  @db.Decimal(14, 2)
-  processingCost       Decimal  @db.Decimal(14, 2)
-  labourCost           Decimal  @db.Decimal(14, 2)
-  testingCost          Decimal  @db.Decimal(14, 2)
-  overheadCost         Decimal  @db.Decimal(14, 2)
-  batchSizeUnits       Decimal  @db.Decimal(14, 4) // units produced per batch — needed to go from cost-per-batch to cost-per-unit
-  costPerBatch         Decimal  @db.Decimal(14, 2) // computed server-side from the inputs above, never trusted from the client
-  costPerUnit          Decimal  @db.Decimal(14, 4) // = costPerBatch / batchSizeUnits
+  ingredientCost       Decimal            @db.Decimal(14, 2)
+  yieldPercent         Decimal            @db.Decimal(6, 3)
+  wastagePercent       Decimal            @db.Decimal(6, 3)
+  packagingCost        Decimal            @db.Decimal(14, 2)
+  processingCost       Decimal            @db.Decimal(14, 2)
+  labourCost           Decimal            @db.Decimal(14, 2)
+  testingCost          Decimal            @db.Decimal(14, 2)
+  overheadCost         Decimal            @db.Decimal(14, 2)
+  batchSizeUnits       Decimal            @db.Decimal(14, 4) // units produced per batch — needed to go from cost-per-batch to cost-per-unit
+  costPerBatch         Decimal            @db.Decimal(14, 2) // computed server-side from the inputs above, never trusted from the client
+  costPerUnit          Decimal            @db.Decimal(14, 4) // = costPerBatch / batchSizeUnits
 
   // 29 Oct 2026: Cost Intelligence addition — confirmed with the user.
   // markupPercent is an optional user-entered input (markup over
@@ -711,15 +712,15 @@ model CostSheet {
   // nothing else on CostSheet is ever exposed to a Client — canReadCosting
   // in lib/costing/scope.ts is untouched and still denies Client all direct
   // access to this model. See docs/decisions.md.
-  recommendedMrp  Decimal?  @db.Decimal(14, 2)
-  mrpPublishedAt  DateTime?
+  recommendedMrp Decimal?  @db.Decimal(14, 2)
+  mrpPublishedAt DateTime?
 
-  currency             String   @default("INR")
-  notes                String?  // free-text assumptions — e.g. which supplier quote, what's excluded
-  supersedesId         String?  // a recalculation creates a new row and points here — never overwrites
-  supersedes           CostSheet? @relation("CostSheetHistory", fields: [supersedesId], references: [id])
-  supersededBy         CostSheet[] @relation("CostSheetHistory")
-  createdAt            DateTime @default(now())
+  currency     String      @default("INR")
+  notes        String? // free-text assumptions — e.g. which supplier quote, what's excluded
+  supersedesId String? // a recalculation creates a new row and points here — never overwrites
+  supersedes   CostSheet?  @relation("CostSheetHistory", fields: [supersedesId], references: [id])
+  supersededBy CostSheet[] @relation("CostSheetHistory")
+  createdAt    DateTime    @default(now())
 
   @@index([projectId])
   @@index([formulationVersionId])
@@ -766,17 +767,17 @@ enum PaymentStage {
 // (free text, not a foreign key to the Milestone model) is kept for
 // display and for any invoice that isn't one of the three fixed stages.
 model Invoice {
-  id             String   @id @default(cuid())
+  id             String        @id @default(cuid())
   projectId      String
-  project        Project  @relation(fields: [projectId], references: [id])
+  project        Project       @relation(fields: [projectId], references: [id])
   createdById    String
-  createdBy      User     @relation("InvoiceAuthor", fields: [createdById], references: [id])
+  createdBy      User          @relation("InvoiceAuthor", fields: [createdById], references: [id])
   // Numbering scheme is TBD — Decision #6, accountant to confirm before
   // real invoices are sent. What's enforced today is only the mechanical
   // rule every scheme will need: unique, assigned once, never reused (see
   // lib/invoices/numbering.ts for the placeholder sequence this generates
   // until a real policy is confirmed).
-  invoiceNumber  String   @unique
+  invoiceNumber  String        @unique
   milestoneLabel String?
   // Null = not one of the fixed stages (e.g. a one-off/ad-hoc invoice).
   // One invoice per stage per project is enforced in code, not the schema
@@ -791,44 +792,44 @@ model Invoice {
   // time (recorded, not re-derived later, so an invoice stays explainable
   // even if lines were somehow edited afterward — though in practice
   // lines are also append-only, see InvoiceLine).
-  subtotal       Decimal  @db.Decimal(14, 2)
-  taxAmount      Decimal  @db.Decimal(14, 2) @default(0)
-  amount         Decimal  @db.Decimal(14, 2) // = subtotal + taxAmount, computed server-side
-  currency       String   @default("INR")
+  subtotal       Decimal       @db.Decimal(14, 2)
+  taxAmount      Decimal       @default(0) @db.Decimal(14, 2)
+  amount         Decimal       @db.Decimal(14, 2) // = subtotal + taxAmount, computed server-side
+  currency       String        @default("INR")
   dueDate        DateTime?
   status         InvoiceStatus @default(DRAFT)
-  createdAt      DateTime @default(now())
+  createdAt      DateTime      @default(now())
 
-  lines    InvoiceLine[]
-  payments Payment[]
-  creditNotes CreditNote[]
+  lines         InvoiceLine[]
+  payments      Payment[]
+  creditNotes   CreditNote[]
   paymentClaims PaymentClaim[]
 
   @@index([projectId])
 }
 
 model InvoiceLine {
-  id          String   @id @default(cuid())
+  id          String  @id @default(cuid())
   invoiceId   String
-  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  invoice     Invoice @relation(fields: [invoiceId], references: [id])
   description String
-  amount      Decimal  @db.Decimal(14, 2)
+  amount      Decimal @db.Decimal(14, 2)
 
   @@index([invoiceId])
 }
 
 model Payment {
-  id              String   @id @default(cuid())
-  invoiceId       String
-  invoice         Invoice  @relation(fields: [invoiceId], references: [id])
-  amount          Decimal  @db.Decimal(14, 2)
-  method          String?
-  reference       String?
-  recordedById    String
-  recordedBy      User     @relation("PaymentRecorder", fields: [recordedById], references: [id])
-  verifiedById    String?  // only Admin may verify (enforced in code) — a recorded-but-unverified payment is still visible, just flagged
-  verifiedBy      User?    @relation("PaymentVerifier", fields: [verifiedById], references: [id])
-  receivedAt      DateTime @default(now())
+  id           String   @id @default(cuid())
+  invoiceId    String
+  invoice      Invoice  @relation(fields: [invoiceId], references: [id])
+  amount       Decimal  @db.Decimal(14, 2)
+  method       String?
+  reference    String?
+  recordedById String
+  recordedBy   User     @relation("PaymentRecorder", fields: [recordedById], references: [id])
+  verifiedById String? // only Admin may verify (enforced in code) — a recorded-but-unverified payment is still visible, just flagged
+  verifiedBy   User?    @relation("PaymentVerifier", fields: [verifiedById], references: [id])
+  receivedAt   DateTime @default(now())
 
   // 29 Oct 2026 (second pass): set when this Payment was created by an
   // Admin Acknowledging a PaymentClaim, rather than recorded from scratch —
@@ -866,25 +867,25 @@ enum PaymentClaimStatus {
 }
 
 model PaymentClaim {
-  id                            String              @id @default(cuid())
-  invoiceId                     String
-  invoice                       Invoice             @relation(fields: [invoiceId], references: [id])
-  submittedById                 String
-  submittedBy                   User                @relation("PaymentClaimSubmitter", fields: [submittedById], references: [id])
-  amount                        Decimal             @db.Decimal(14, 2)
-  bankAccountNumber             String
-  paymentMode                   String
+  id                             String             @id @default(cuid())
+  invoiceId                      String
+  invoice                        Invoice            @relation(fields: [invoiceId], references: [id])
+  submittedById                  String
+  submittedBy                    User               @relation("PaymentClaimSubmitter", fields: [submittedById], references: [id])
+  amount                         Decimal            @db.Decimal(14, 2)
+  bankAccountNumber              String
+  paymentMode                    String
   acknowledgementOrInvoiceNumber String
-  status                        PaymentClaimStatus  @default(PENDING)
-  submittedAt                   DateTime            @default(now())
-  respondedById                 String?
-  respondedBy                   User?               @relation("PaymentClaimResponder", fields: [respondedById], references: [id])
-  respondedAt                   DateTime?
-  adminNote                     String?
+  status                         PaymentClaimStatus @default(PENDING)
+  submittedAt                    DateTime           @default(now())
+  respondedById                  String?
+  respondedBy                    User?              @relation("PaymentClaimResponder", fields: [respondedById], references: [id])
+  respondedAt                    DateTime?
+  adminNote                      String?
   // Set only when Acknowledge creates the real Payment, so a claim's
   // history stays linkable to the record it produced.
-  resultingPaymentId            String?             @unique
-  resultingPayment              Payment?            @relation(fields: [resultingPaymentId], references: [id])
+  resultingPaymentId             String?            @unique
+  resultingPayment               Payment?           @relation(fields: [resultingPaymentId], references: [id])
 
   @@index([invoiceId])
 }
@@ -909,18 +910,18 @@ model Supplier {
 }
 
 model RawMaterial {
-  id         String   @id @default(cuid())
-  name       String
-  supplierId String?
-  supplier   Supplier? @relation(fields: [supplierId], references: [id])
-  defaultUnit String
+  id                 String    @id @default(cuid())
+  name               String
+  supplierId         String?
+  supplier           Supplier? @relation(fields: [supplierId], references: [id])
+  defaultUnit        String
   // Optional reference price, used only to *suggest* a cost-sheet
   // ingredient-cost total (quantity × this, summed across a recipe's
   // lines) — never applied automatically. No price history is kept here
   // (that's a ledger, deferred with inventory per Decision #7); whoever
   // prepares a CostSheet confirms or overrides the suggestion, and only
   // the confirmed number on the CostSheet itself is the record.
-  defaultCostPerUnit Decimal? @db.Decimal(14, 4)
+  defaultCostPerUnit Decimal?  @db.Decimal(14, 4)
 
   // 29 Oct 2026: lightweight stock monitoring — confirmed with the user to
   // explicitly supersede Decision #7's "records only, no stock ledger"
@@ -946,9 +947,9 @@ model RawMaterial {
   // retroactively lock out every pre-existing row once the migration runs.
   approvalStatus  MaterialApprovalStatus @default(APPROVED)
   createdById     String?
-  createdBy       User?     @relation("RawMaterialCreatedBy", fields: [createdById], references: [id])
+  createdBy       User?                  @relation("RawMaterialCreatedBy", fields: [createdById], references: [id])
   approvedById    String?
-  approvedBy      User?     @relation("RawMaterialApprovedBy", fields: [approvedById], references: [id])
+  approvedBy      User?                  @relation("RawMaterialApprovedBy", fields: [approvedById], references: [id])
   approvedAt      DateTime?
   rejectionReason String?
 
@@ -1009,14 +1010,14 @@ enum MaterialCategory {
 // fuller inventory system Decision #7 (original wording) deferred to
 // Phase 2; this is intentionally the lighter-weight version.
 model StockMovement {
-  id            String   @id @default(cuid())
+  id            String      @id @default(cuid())
   rawMaterialId String
   rawMaterial   RawMaterial @relation(fields: [rawMaterialId], references: [id])
-  quantityDelta Decimal  @db.Decimal(14, 4)
+  quantityDelta Decimal     @db.Decimal(14, 4)
   reason        String?
   recordedById  String
-  recordedBy    User     @relation("StockMovementRecorder", fields: [recordedById], references: [id])
-  recordedAt    DateTime @default(now())
+  recordedBy    User        @relation("StockMovementRecorder", fields: [recordedById], references: [id])
+  recordedAt    DateTime    @default(now())
 
   @@index([rawMaterialId])
 }
@@ -1035,15 +1036,15 @@ model StockMovement {
 // (STANDARD/PACKAGING); for PERISHABLE it's normally auto-filled from
 // RawMaterial.shelfLifeDays when the batch is received.
 model StockBatch {
-  id            String    @id @default(cuid())
+  id            String      @id @default(cuid())
   rawMaterialId String
   rawMaterial   RawMaterial @relation(fields: [rawMaterialId], references: [id])
-  receivedQty   Decimal   @db.Decimal(14, 4)
-  remainingQty  Decimal   @db.Decimal(14, 4)
-  receivedAt    DateTime  @default(now())
+  receivedQty   Decimal     @db.Decimal(14, 4)
+  remainingQty  Decimal     @db.Decimal(14, 4)
+  receivedAt    DateTime    @default(now())
   expiresAt     DateTime?
   recordedById  String
-  recordedBy    User      @relation("StockBatchRecorder", fields: [recordedById], references: [id])
+  recordedBy    User        @relation("StockBatchRecorder", fields: [recordedById], references: [id])
 
   movements StockBatchMovement[]
 
@@ -1061,15 +1062,15 @@ enum StockBatchMovementType {
 // answer exactly the three questions this feature was built for: how much
 // has been used so far, how much wasted, how much is left.
 model StockBatchMovement {
-  id           String   @id @default(cuid())
+  id           String                 @id @default(cuid())
   stockBatchId String
-  stockBatch   StockBatch @relation(fields: [stockBatchId], references: [id])
+  stockBatch   StockBatch             @relation(fields: [stockBatchId], references: [id])
   type         StockBatchMovementType
-  quantity     Decimal  @db.Decimal(14, 4)
+  quantity     Decimal                @db.Decimal(14, 4)
   note         String?
   recordedById String
-  recordedBy   User     @relation("StockBatchMovementRecorder", fields: [recordedById], references: [id])
-  recordedAt   DateTime @default(now())
+  recordedBy   User                   @relation("StockBatchMovementRecorder", fields: [recordedById], references: [id])
+  recordedAt   DateTime               @default(now())
 
   @@index([stockBatchId])
 }
@@ -1124,6 +1125,9 @@ model Notification {
   // explicit choice at the point each notification is written.
   urgent      Boolean   @default(false)
   createdAt   DateTime  @default(now())
+  // 17 Dec 2026: when this notice was also sent by email (lib/email/
+  // notification-emails.ts). Null = not emailed (yet, or not a kind that is).
+  emailedAt   DateTime?
 
   @@index([recipientId, isRead])
   @@index([recipientId, urgent, isRead])
@@ -1144,16 +1148,16 @@ enum RevisionRequestStatus {
 }
 
 model RevisionRequest {
-  id                   String                 @id @default(cuid())
+  id                   String                @id @default(cuid())
   formulationVersionId String
-  formulationVersion   FormulationVersion     @relation("RevisionRequestForVersion", fields: [formulationVersionId], references: [id])
+  formulationVersion   FormulationVersion    @relation("RevisionRequestForVersion", fields: [formulationVersionId], references: [id])
   requestedById        String
-  requestedBy          User                   @relation("RevisionRequester", fields: [requestedById], references: [id])
+  requestedBy          User                  @relation("RevisionRequester", fields: [requestedById], references: [id])
   notes                String
-  status               RevisionRequestStatus  @default(OPEN)
-  addressedVersionId   String?                @unique
-  addressedVersion     FormulationVersion?    @relation("RevisionRequestAddressed", fields: [addressedVersionId], references: [id])
-  createdAt            DateTime               @default(now())
+  status               RevisionRequestStatus @default(OPEN)
+  addressedVersionId   String?               @unique
+  addressedVersion     FormulationVersion?   @relation("RevisionRequestAddressed", fields: [addressedVersionId], references: [id])
+  createdAt            DateTime              @default(now())
   addressedAt          DateTime?
 
   @@index([formulationVersionId])
@@ -1211,4 +1215,20 @@ model LoginRateLimit {
   resetAt DateTime
 
   @@index([resetAt])
+}
+
+// 17 Dec 2026: "Forgot password" for Admin and User accounts (never the
+// main admin). Only a SHA-256 of the emailed token is stored, so a copy of
+// this table can't be used to reset anyone's password. A token works once
+// and expires after 30 minutes (lib/auth/password-reset.ts).
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

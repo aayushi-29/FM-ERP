@@ -81,6 +81,9 @@ const ACTION_LABELS: Record<string, string> = {
   "auth.sign_in": "Signed in",
   "auth.sign_in_failed": "Failed sign-in",
   "auth.sign_out": "Signed out",
+  "auth.password_reset_requested": "Asked for a password reset",
+  "auth.password_reset_refused": "Password reset refused",
+  "auth.password_reset": "Reset password by email link",
   PASSWORD_CHANGED: "Changed password",
   "auth.two_step_enabled": "Turned on two-step sign-in",
   "auth.two_step_disabled": "Turned off two-step sign-in",
@@ -143,6 +146,7 @@ const FAILURE_REASONS: Record<string, string> = {
   wrong_password: "wrong password",
   inactive_account: "account deactivated",
   rate_limited: "too many attempts",
+  wrong_account_type: "wrong account type chosen",
   wrong_two_step_code: "wrong two-step code",
 };
 
