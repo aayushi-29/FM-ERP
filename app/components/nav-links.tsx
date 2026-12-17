@@ -15,18 +15,17 @@ export type NavLink = { href: string; label: string };
 // wider screens the button is hidden and the links show as before.
 export function NavLinks({ links }: { links: NavLink[] }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-
-  // Close after moving to another page.
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+  // Remembers which page the menu was opened on, so it reads as closed
+  // again as soon as the user moves to another page.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn !== null && openOn === pathname;
+  const setOpen = (value: boolean) => setOpenOn(value ? pathname : null);
 
   // Escape closes the menu.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") setOpenOn(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -39,7 +38,7 @@ export function NavLinks({ links }: { links: NavLink[] }) {
         className="fm-menu-toggle"
         aria-expanded={open}
         aria-controls="fm-primary-nav"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
       >
         <span className="fm-menu-icon" aria-hidden="true">
           <span />
