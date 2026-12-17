@@ -82,6 +82,10 @@ const ACTION_LABELS: Record<string, string> = {
   "auth.sign_in_failed": "Failed sign-in",
   "auth.sign_out": "Signed out",
   PASSWORD_CHANGED: "Changed password",
+  "auth.two_step_enabled": "Turned on two-step sign-in",
+  "auth.two_step_disabled": "Turned off two-step sign-in",
+  "auth.two_step_reset": "Reset two-step sign-in",
+  "auth.backup_codes_replaced": "Made new backup codes",
   USER_CREATED: "User created",
   USER_UPDATED: "User changed",
   USER_DELETED: "User deleted",
@@ -139,6 +143,7 @@ const FAILURE_REASONS: Record<string, string> = {
   wrong_password: "wrong password",
   inactive_account: "account deactivated",
   rate_limited: "too many attempts",
+  wrong_two_step_code: "wrong two-step code",
 };
 
 export function describeSignInFailure(reason: unknown): string | null {

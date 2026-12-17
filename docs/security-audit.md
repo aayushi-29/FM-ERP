@@ -86,6 +86,15 @@ for any of them. I did not force these:
 | Change password | `/account/password` (click your name at the top right). Needs the current password; new passwords, here and for admin-created accounts, must pass `lib/auth/password-policy.ts`: 12+ characters, a letter and a number, not a common or patterned password, not the person's email or name. Changing it signs out every other session and is audit-logged as `PASSWORD_CHANGED` |
 | Upload contents | `lib/security/file-type.ts`: the three upload routes now check a file's first bytes (PDF, PNG/JPEG/WebP, Word/Excel, plain text) and its extension, not just the type the browser sent. Programs, plain zips and renamed files are refused. Not a virus scan |
 
+## 17 Dec 2026 pass 2: sessions, cookie, two-step sign-in
+
+| Item | Change |
+|---|---|
+| Old sessions cleared | Every sign-in deletes sessions that have expired or gone idle (`pruneDeadSessions` in `lib/auth/session.ts`), with indexes on `expiresAt` and `lastSeenAt` so it stays fast. Tests: `tests/auth/session-prune.test.ts` |
+| Stricter cookie | In production the session cookie is now `__Host-fm_session` (Secure, HttpOnly, whole site only, no domain) with `SameSite=Strict`. The old `fm_session` cookie is deleted, so everyone signs in again once after this deploy. A link into the app from outside lands on the sign-in page, which notices the session and goes straight to the dashboard |
+| Two-step sign-in for admins | Opt-in per admin at `/account/two-step`: scan a QR code with an authenticator app, confirm a code, save 10 one-time backup codes. Sign-in then asks for a 6-digit code (or a backup code) after the password; the code step is limited to 5 tries and 5 minutes, and each app code works once. Secrets are encrypted with `MFA_ENCRYPTION_KEY` (AES-256-GCM); backup codes are stored hashed. Turning it on, off, new backup codes and resets are audit-logged |
+| Two-step recovery | In order: a backup code; the main admin's "Reset two-step" on the Users page (for other admins, never the main admin's own); for the main admin, `npx tsx scripts/reset-two-step.ts <email>` run by someone with database access. Changing or losing `MFA_ENCRYPTION_KEY` stops app codes working but backup codes still do |
+
 ## Not applicable / nothing found
 
 - **"Remove anything I don't need"** — reviewed `scripts/`, `public/`, and

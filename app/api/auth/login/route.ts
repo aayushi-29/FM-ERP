@@ -5,6 +5,7 @@ import { verifyPassword, burnPasswordCheckTime, hashPassword, needsRehash } from
 import { cookies } from "next/headers";
 import { createSession, destroySession, setSessionCookie, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { isSameOrigin } from "@/lib/security/origin";
+import { createTwoStepChallenge } from "@/lib/auth/two-step";
 import { isLoginRateLimited, clearEmailAttempts, clientIp } from "@/lib/security/rate-limit";
 import { logSignIn, logSignInFailure } from "@/lib/auth/sign-in-log";
 
@@ -67,6 +68,15 @@ export async function POST(request: Request) {
     await prisma.user
       .update({ where: { id: user.id }, data: { passwordHash: upgraded } })
       .catch(() => {});
+  }
+
+  // 17 Dec 2026: an admin with two-step sign-in turned on isn't signed in
+  // yet. The browser gets a short-lived challenge and must send the code
+  // from their app (or a backup code) to /api/auth/two-step/verify.
+  // Attempts for this email aren't cleared until that step succeeds.
+  if (user.totpEnabledAt && user.totpSecretEnc) {
+    const challenge = await createTwoStepChallenge(user.id);
+    return NextResponse.json({ twoStepRequired: true, challenge });
   }
 
   // A fresh sign-in never reuses whatever session this browser held before

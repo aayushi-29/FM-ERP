@@ -28,6 +28,11 @@ export default async function ChangePasswordPage() {
       <div className="glass glass-card" style={{ maxWidth: 440 }}>
         <ChangePasswordForm minLength={MIN_PASSWORD_LENGTH} />
       </div>
+      {user.role === "ADMIN" ? (
+        <p className="fm-muted" style={{ fontSize: ".85rem", marginTop: 16 }}>
+          Admins can also turn on <Link href="/account/two-step">two-step sign-in</Link>.
+        </p>
+      ) : null}
     </Shell>
   );
 }

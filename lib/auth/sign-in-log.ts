@@ -9,7 +9,12 @@ import { logAudit } from "@/lib/audit";
 // password, or anything derived from it. Writing the row is best-effort, so
 // a logging failure never blocks or slows down a real sign-in.
 
-export type SignInFailureReason = "unknown_email" | "wrong_password" | "inactive_account" | "rate_limited";
+export type SignInFailureReason =
+  | "unknown_email"
+  | "wrong_password"
+  | "inactive_account"
+  | "rate_limited"
+  | "wrong_two_step_code";
 
 const MAX_EMAIL = 254;
 const MAX_USER_AGENT = 200;
@@ -33,14 +38,18 @@ function cleanEmail(email: string): string {
   return email.trim().toLowerCase().slice(0, MAX_EMAIL);
 }
 
-export async function logSignIn(user: { id: string; email: string }): Promise<void> {
+export async function logSignIn(
+  user: { id: string; email: string },
+  // e.g. { twoStep: "app" } when the sign-in also passed two-step.
+  extra: Record<string, string> = {}
+): Promise<void> {
   const meta = await currentMeta();
   await logAudit({
     actorId: user.id,
     action: "auth.sign_in",
     targetType: "User",
     targetId: user.id,
-    after: { email: cleanEmail(user.email), ...meta },
+    after: { email: cleanEmail(user.email), ...extra, ...meta },
   }).catch(() => {});
 }
 

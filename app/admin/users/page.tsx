@@ -3,6 +3,8 @@ import { requireRoleOrRedirect } from "@/lib/auth/rbac";
 import { prisma } from "@/lib/prisma";
 import { NewUserForm } from "./new-user-form";
 import { UserActions } from "./user-actions";
+import { ResetTwoStepButton } from "./reset-two-step-button";
+import { canResetTwoStep } from "@/lib/auth/two-step";
 import { Shell } from "@/app/components/shell";
 import { userCardAbilities } from "@/lib/users/permissions";
 import "../admin.css";
@@ -27,6 +29,7 @@ export default async function AdminUsersPage() {
         active: true,
         isMainAdmin: true,
         deletedAt: true,
+        totpEnabledAt: true,
         clientOrg: { select: { name: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -92,6 +95,7 @@ export default async function AdminUsersPage() {
                         </div>
                         <span style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
                           {u.isMainAdmin ? <span className="fm-badge fm-badge-ink">Main admin</span> : null}
+                          {u.totpEnabledAt ? <span className="fm-badge">Two-step on</span> : null}
                           <span className={roleBadgeClass[u.role] ?? "fm-badge"}>{u.role}</span>
                         </span>
                       </div>
@@ -109,6 +113,9 @@ export default async function AdminUsersPage() {
                         active={u.active}
                         {...userCardAbilities(user, u)}
                       />
+                      {u.totpEnabledAt && canResetTwoStep(user, u).ok ? (
+                        <ResetTwoStepButton id={u.id} name={u.name} />
+                      ) : null}
                     </div>
                   ))
                 )}

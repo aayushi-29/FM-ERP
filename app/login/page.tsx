@@ -10,6 +10,10 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // 17 Dec 2026: set when the password was right but the account has
+  // two-step sign-in on (lib/auth/two-step.ts).
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
 
   // Set by the idle sign-out (app/components/idle-logout.tsx).
   useEffect(() => {
@@ -56,6 +60,13 @@ export default function LoginPage() {
         return;
       }
 
+      const data = await res.json().catch(() => ({}));
+      if (data.twoStepRequired && typeof data.challenge === "string") {
+        setChallenge(data.challenge);
+        setPassword("");
+        return;
+      }
+
       router.push("/dashboard");
       router.refresh();
     } catch {
@@ -63,6 +74,87 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleCode(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/two-step/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challenge, code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data.restart) {
+          setChallenge(null);
+          setCode("");
+        }
+        setError(data.error ?? "Could not sign in. Please try again.");
+        return;
+      }
+      if (typeof data.backupCodesLeft === "number" && data.backupCodesLeft <= 3) {
+        window.alert(
+          `You have ${data.backupCodesLeft} backup code${data.backupCodesLeft === 1 ? "" : "s"} left. Make new ones from Two-step sign-in.`
+        );
+      }
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (challenge) {
+    return (
+      <main className="fm-login">
+        <div className="fm-login-card glass glass-strong glass-card">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="Food Monk Innovations" width={56} height={56} className="fm-login-logo" />
+          <h1>Enter your code</h1>
+          <p className="fm-muted fm-login-sub">
+            Open your authenticator app and type the six-digit code for Food Monk ERP. Lost your phone? Use one of your
+            backup codes instead.
+          </p>
+          <form onSubmit={handleCode} className="fm-login-form">
+            <label htmlFor="code">
+              Code
+              <input
+                id="code"
+                autoComplete="one-time-code"
+                inputMode="text"
+                autoFocus
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </label>
+            {error ? (
+              <p role="alert" className="fm-login-error">
+                {error}
+              </p>
+            ) : null}
+            <button type="submit" disabled={submitting} className="fm-login-submit">
+              {submitting ? "Checking…" : "Sign in"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setChallenge(null);
+                setCode("");
+                setError(null);
+              }}
+            >
+              Start again
+            </button>
+          </form>
+        </div>
+      </main>
+    );
   }
 
   return (

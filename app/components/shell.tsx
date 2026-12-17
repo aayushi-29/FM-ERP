@@ -76,6 +76,7 @@ function paletteItemsForRole(role: SessionUser["role"], links: NavLink[]): Palet
   items.push({ label: "Notifications", href: "/notifications", keywords: "alerts inbox" });
   items.push({ label: "Your data", href: "/data-requests", keywords: "privacy export delete" });
   items.push({ label: "Change password", href: "/account/password", keywords: "account security password" });
+  if (role === "ADMIN") items.push({ label: "Two-step sign-in", href: "/account/two-step", keywords: "2fa mfa authenticator security" });
   return items;
 }
 

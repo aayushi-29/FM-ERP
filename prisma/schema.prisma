@@ -52,6 +52,13 @@ model User {
   // is deleted: the row stays so that history still names a person, but
   // the account can never sign in again and its email is freed.
   deletedAt     DateTime?
+  // 17 Dec 2026: two-step sign-in for admins (lib/auth/two-step.ts). The
+  // secrets are encrypted with MFA_ENCRYPTION_KEY; "pending" holds a new
+  // secret until the admin proves their app works with a first code.
+  totpSecretEnc        String?
+  totpPendingSecretEnc String?
+  totpEnabledAt        DateTime?
+  totpLastStep         Int?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -74,6 +81,8 @@ model User {
   expensesLogged     ProjectExpense[]  @relation("ExpenseAuthor")
   auditEntries       AuditLog[]        @relation("AuditActor")
   sessions           Session[]
+  mfaBackupCodes     MfaBackupCode[]
+  mfaChallenges      MfaChallenge[]
 
   // "Changed - Working Logic" branch additions.
   notifications                   Notification[]           @relation("NotificationRecipient")
@@ -171,6 +180,34 @@ model Session {
   // For pruneDeadSessions() in lib/auth/session.ts.
   @@index([expiresAt])
   @@index([lastSeenAt])
+}
+
+// 17 Dec 2026: single-use backup codes for two-step sign-in, stored only
+// as SHA-256 hashes (lib/auth/two-step.ts).
+model MfaBackupCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// A sign-in waiting for its two-step code: created when the password was
+// right, lives five minutes, allows five tries.
+model MfaChallenge {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model ClientOrganization {
