@@ -8,6 +8,7 @@ describe("categorizeAudit", () => {
   it.each([
     ["auth.sign_in", "User", "security"],
     ["auth.sign_in_failed", "Auth", "security"],
+    ["PASSWORD_CHANGED", "User", "security"],
     ["USER_CREATED", "User", "users"],
     ["user.main_admin_granted", "User", "users"],
     ["user.accepted_policies", "User", "privacy"],

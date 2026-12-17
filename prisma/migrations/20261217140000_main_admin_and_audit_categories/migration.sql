@@ -31,7 +31,7 @@ AND NOT EXISTS (SELECT 1 FROM "User" WHERE "isMainAdmin" = true);
 
 -- Backfill categories with the same rules as lib/audit-categories.ts.
 UPDATE "AuditLog" SET "category" = CASE
-  WHEN lower("action") LIKE 'auth.%' OR lower("action") LIKE 'password.%' THEN 'security'
+  WHEN lower("action") LIKE 'auth.%' OR lower("action") LIKE '%password%' THEN 'security'
   WHEN lower("action") = 'user.accepted_policies' OR lower("action") LIKE 'data_request.%' THEN 'privacy'
   WHEN "targetType" IN ('Auth', 'Session') THEN 'security'
   WHEN "targetType" = 'User' THEN 'users'

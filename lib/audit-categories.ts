@@ -70,7 +70,7 @@ export function categorizeAudit(entry: { action: string; targetType: string }): 
   const action = entry.action.toLowerCase();
   // Checked before the target type: these act on a User row but are about
   // signing in or about consent, not about managing the account.
-  if (action.startsWith("auth.") || action.startsWith("password.")) return "security";
+  if (action.startsWith("auth.") || action.includes("password")) return "security";
   if (action === "user.accepted_policies" || action.startsWith("data_request.")) return "privacy";
   return BY_TARGET_TYPE[entry.targetType] ?? "other";
 }
@@ -81,6 +81,7 @@ const ACTION_LABELS: Record<string, string> = {
   "auth.sign_in": "Signed in",
   "auth.sign_in_failed": "Failed sign-in",
   "auth.sign_out": "Signed out",
+  PASSWORD_CHANGED: "Changed password",
   USER_CREATED: "Created user",
   USER_UPDATED: "Changed user",
   USER_DELETED: "Deleted user",
