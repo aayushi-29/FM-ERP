@@ -1786,3 +1786,241 @@ label > textarea { margin-top: 6px; }
   flex-wrap: wrap;
   margin-top: 18px;
 }
+
+/* ============================================================
+   17 Dec 2026: "fresh look" for boxes (legal-compliance branch).
+   Cards, stat tiles, tables, fields and secondary buttons move from
+   the frosted gradient glass to clean, solid warm-white surfaces with
+   a thin border, a soft layered shadow and a tighter radius. The
+   floating nav, command menu and login card keep their glass. Only
+   clickable cards lift on hover now; plain panels stay still.
+   Brand colors and the earlier contrast fixes are unchanged.
+   ============================================================ */
+:root {
+  --surface: #fffdf9;
+  --surface-2: #f8f2e8;
+  --surface-hover: #fdf8f0;
+  --line: rgba(60, 45, 30, 0.1);
+  --line-strong: rgba(60, 45, 30, 0.18);
+  --field-border: #9a8a76; /* ~3.3:1 against --surface, for visible field edges */
+  --accent: var(--fm-gold);
+  --shadow-1: 0 1px 2px rgba(36, 31, 26, 0.05), 0 4px 14px -6px rgba(36, 31, 26, 0.1);
+  --shadow-2: 0 2px 4px rgba(36, 31, 26, 0.06), 0 16px 32px -12px rgba(36, 31, 26, 0.22);
+  --radius-card: 18px;
+  --card-fill: var(--surface);
+  /* Muted text darkened from the slate tone (4.2:1) so it passes AA
+     (5.2:1 or better) on the new white and sand surfaces. */
+  --fm-text-muted: #6e6457;
+}
+
+:root[data-theme="dark"] {
+  --surface: #2a1d13;
+  --surface-2: #33251a;
+  --surface-hover: #30231a;
+  --line: rgba(255, 229, 196, 0.1);
+  --line-strong: rgba(255, 229, 196, 0.18);
+  --field-border: #8f7c66;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px -6px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 32px -12px rgba(0, 0, 0, 0.6);
+  --card-fill: var(--surface);
+}
+
+/* ---------- Cards and panels ---------- */
+.glass-card,
+.fm-section,
+.fm-stat,
+.fm-table-card,
+.fm-list-toolbar,
+.fm-state-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Drop the glass sheen and top-edge highlight on solid cards. */
+.glass-card::after,
+.fm-section::after,
+.fm-stat::after,
+.fm-list-toolbar::after,
+.glass-card::before,
+.fm-section::before,
+.fm-list-toolbar::before {
+  display: none;
+}
+
+.glass-card { padding: 22px 24px; }
+.fm-section { padding: 20px 22px; }
+.fm-list-toolbar { padding: 12px 14px; }
+
+/* Plain panels no longer jump on hover. */
+.fm-section:hover,
+.fm-stat:hover {
+  transform: none;
+  box-shadow: var(--shadow-1);
+}
+.fm-stat:hover .fm-stat-value { transform: none; }
+
+/* Clickable cards: a gentle lift, a warmer border and a deeper shadow. */
+a.glass-card,
+a.fm-stat,
+.fm-stat-link,
+.fm-entity-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+a.glass-card:hover,
+a.fm-stat:hover,
+.fm-stat-link:hover,
+.fm-entity-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(201, 160, 106, 0.55);
+  box-shadow: var(--shadow-2);
+  background: var(--surface-hover);
+  text-decoration: none;
+}
+a.glass-card:focus-visible,
+.fm-stat-link:focus-visible,
+.fm-entity-card:focus-visible {
+  outline: 2px solid var(--fm-gold);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  a.glass-card:hover,
+  a.fm-stat:hover,
+  .fm-stat-link:hover,
+  .fm-entity-card:hover { transform: none; }
+}
+
+/* Card headings: crisp body font instead of the display serif. */
+.fm-section h3,
+.fm-table-card h3,
+.glass-card > h3 {
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  margin-bottom: 12px;
+}
+.fm-entity-card-head h3 {
+  font-family: var(--font-body);
+  font-weight: 650;
+}
+
+/* Lists inside cards use the same quiet divider as tables. */
+.fm-section li,
+.glass-card li { border-bottom-color: var(--line); }
+
+/* ---------- Stat tiles ---------- */
+.fm-stat {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px 16px;
+}
+.fm-stat::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  padding: 0;
+  border-radius: 0;
+  background: var(--accent);
+  opacity: 0.9;
+  -webkit-mask: none;
+  mask: none;
+  display: block;
+}
+.fm-stat-warn::before { background: var(--fm-danger); }
+.fm-stat-value { font-size: 1.75rem; }
+.fm-stat-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+  margin-top: 6px;
+}
+
+/* ---------- Entity cards ---------- */
+.fm-entity-card { padding: 20px; gap: 14px; }
+.fm-entity-card-stats {
+  background: var(--surface-2);
+  border: none;
+  border-radius: 12px;
+  padding: 10px 0;
+}
+.fm-entity-card-stat + .fm-entity-card-stat { border-left-color: var(--line-strong); }
+.fm-entity-card-cta {
+  background: transparent;
+  color: var(--fm-olive-deep);
+  padding: 0;
+  font-size: 0.82rem;
+}
+.fm-entity-card:hover .fm-entity-card-cta { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Tables ---------- */
+.fm-table-card { padding: 20px 20px 10px; }
+.fm-table-card table { font-size: 0.9rem; border-collapse: separate; border-spacing: 0; }
+.fm-table-card thead tr { border-bottom: none; }
+.fm-table-card th {
+  background: var(--surface-2);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.fm-table-card th:first-child { border-radius: 10px 0 0 10px; }
+.fm-table-card th:last-child { border-radius: 0 10px 10px 0; }
+.fm-table-card th:only-child { border-radius: 10px; }
+.fm-table-card td { padding: 13px 12px; border-bottom: 1px solid var(--line); }
+.fm-table-card tbody tr:hover td { background: var(--surface-hover); }
+.fm-table-card tbody tr:hover { background: transparent; }
+
+/* ---------- Form fields ---------- */
+input, select, textarea {
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+input:hover, select:hover, textarea:hover { border-color: var(--fm-ink-black-soft); }
+input:focus, select:focus, textarea:focus {
+  background: var(--surface);
+  border-color: var(--fm-ink-black-soft);
+  box-shadow: 0 0 0 3px rgba(201, 160, 106, 0.35);
+}
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea { background: var(--surface-2); }
+label { color: var(--fm-text); font-weight: 600; }
+
+/* ---------- Secondary buttons and disclosures ---------- */
+.fm-btn-ghost {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--fm-text);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.fm-btn-ghost:hover {
+  background: var(--surface-2);
+  border-color: var(--field-border);
+  box-shadow: var(--shadow-1);
+}
+.fm-disclosure > summary {
+  background: var(--surface);
+  border: 1px dashed var(--field-border);
+}
+.fm-disclosure > summary:hover { background: var(--surface-2); border-style: solid; }
+
+/* ---------- Badges: a hairline edge so they hold up on white ---------- */
+.fm-badge { box-shadow: inset 0 0 0 1px rgba(60, 45, 30, 0.08); }
+
+/* ---------- Empty states ---------- */
+.fm-empty { font-style: normal; }
+.fm-shell-main > .fm-empty {
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  padding: 22px;
+  text-align: center;
+  color: var(--fm-text-muted);
+}
