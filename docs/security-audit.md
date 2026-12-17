@@ -95,6 +95,14 @@ for any of them. I did not force these:
 | Two-step sign-in for admins | Opt-in per admin at `/account/two-step`: scan a QR code with an authenticator app, confirm a code, save 10 one-time backup codes. Sign-in then asks for a 6-digit code (or a backup code) after the password; the code step is limited to 5 tries and 5 minutes, and each app code works once. Secrets are encrypted with `MFA_ENCRYPTION_KEY` (AES-256-GCM); backup codes are stored hashed. Turning it on, off, new backup codes and resets are audit-logged |
 | Two-step recovery | In order: a backup code; the main admin's "Reset two-step" on the Users page (for other admins, never the main admin's own); for the main admin, `npx tsx scripts/reset-two-step.ts <email>` run by someone with database access. Changing or losing `MFA_ENCRYPTION_KEY` stops app codes working but backup codes still do |
 
+## 17 Dec 2026 pass 3: checks and error alerts
+
+| Item | Change |
+|---|---|
+| Automatic checks | `.github/workflows/ci.yml` runs the type check, lint, tests and a production build on every push and pull request. It deploys nothing and uses no real database |
+| Status check | `/api/health`: 200 with `"status":"ok"` when the app and database are up, 503 when the database can't be reached. No sign-in; shows no data, error details or settings values |
+| Error alerts | `lib/monitoring/error-alerts.ts` sends unexpected server errors to Sentry when `SENTRY_DSN` is set; off otherwise. No Sentry package. Sends the error type, scrubbed message and stack, the path without its query string, and the deploy; never cookies, bodies, headers, emails or names. Errors that happen only in the browser are not sent |
+
 ## Not applicable / nothing found
 
 - **"Remove anything I don't need"** — reviewed `scripts/`, `public/`, and
