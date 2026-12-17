@@ -157,6 +157,11 @@ export default async function ProjectDetailPage(props: { params: Promise<{ id: s
           </div>
 
           <div className="glass glass-sm glass-card fm-section">
+            <h3>Timeline</h3>
+            <Link href={`/projects/${project.id}/timeline`}>See everything in date order →</Link>
+          </div>
+
+          <div className="glass glass-sm glass-card fm-section">
             <h3>Documents</h3>
             <Link href={`/projects/${project.id}/documents`}>Open documents →</Link>
           </div>
@@ -289,6 +294,10 @@ export default async function ProjectDetailPage(props: { params: Promise<{ id: s
           />
         </div>
       ) : null}
+
+      <h2 className="fm-subhead">Timeline</h2>
+      <p className="fm-muted">Milestones, tasks, trials and approvals in date order.</p>
+      <Link href={`/projects/${project.id}/timeline`}>Open timeline →</Link>
 
       <h2 className="fm-subhead">Products &amp; formulations</h2>
       <p className="fm-muted">

@@ -2295,3 +2295,26 @@ label { color: var(--fm-text); font-weight: 600; }
   .fm-print-table tr { break-inside: avoid; }
   a[href]::after { content: none !important; }
 }
+
+/* Project timeline (Dec 2026) */
+.fm-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.fm-timeline::before {
+  content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px; background: var(--line, #e6dccd);
+}
+.fm-timeline-item { position: relative; padding: 0 0 18px 28px; }
+.fm-timeline-item:last-child { padding-bottom: 0; }
+.fm-timeline-dot {
+  position: absolute; left: 0; top: 4px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--surface, #fffdf9); border: 3px solid #a8804f;
+}
+.fm-timeline-milestone .fm-timeline-dot { border-color: var(--fm-olive-deep, #5b6b3a); }
+.fm-timeline-trial .fm-timeline-dot { border-color: #7a6aa8; }
+.fm-timeline-approval .fm-timeline-dot { border-color: #2f7a52; background: #2f7a52; }
+.fm-timeline-payment .fm-timeline-dot { border-color: #a8804f; background: #a8804f; }
+.fm-timeline-planned .fm-timeline-dot { border-style: dashed; background: transparent; }
+.fm-timeline-date { font-size: .8rem; color: var(--fm-text-muted, #6e6457); display: flex; gap: 8px; align-items: center; }
+.fm-timeline-kind {
+  font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; padding: 1px 6px;
+  border-radius: 999px; background: var(--surface-2, #f8f2e8);
+}
+.fm-timeline-body .fm-row-between { gap: 10px; margin-top: 2px; }
