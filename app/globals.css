@@ -1528,3 +1528,261 @@ main {
 .fm-footer nav a:focus-visible {
   text-decoration: underline;
 }
+
+/* ============================================================
+   17 Dec 2026: UI refresh (legal-compliance branch). Shared
+   helpers that replace the one-off inline styles across pages,
+   plus breadcrumbs, list search bars, toasts and error pages.
+   ============================================================ */
+
+/* ---------- Small text helpers ---------- */
+.fm-small { font-size: 0.82rem; }
+.fm-full { display: block; width: 100%; }
+.fm-prewrap { white-space: pre-wrap; }
+.fm-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fm-text-danger { color: var(--fm-danger); font-weight: 600; }
+.fm-strong-link { font-weight: 600; color: var(--fm-text); text-decoration: none; }
+.fm-strong-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.fm-subhead { font-size: 1.1rem; margin: 22px 0 10px; }
+.fm-h-meta {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--fm-text-muted);
+  margin-left: 8px;
+}
+.fm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Labels wrap their inputs; give the field a little air below the text. */
+label > input:not([type="checkbox"]):not([type="radio"]),
+label > select,
+label > textarea { margin-top: 6px; }
+
+.fm-form-error {
+  color: var(--fm-danger);
+  background: var(--fm-danger-bg);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin: 8px 0;
+}
+
+.fm-callout,
+.fm-note {
+  background: rgba(201, 160, 106, 0.16);
+  border: 1px solid rgba(201, 160, 106, 0.35);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  margin: 12px 0;
+}
+.fm-note.fm-form-error {
+  background: var(--fm-danger-bg);
+  border-color: rgba(180, 49, 42, 0.3);
+}
+
+/* ---------- Page layout ---------- */
+.fm-page-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.fm-page-head-row > div { min-width: 0; }
+.fm-section-spaced { margin-top: 20px; }
+.fm-narrow { max-width: 560px; }
+.fm-stack { display: flex; flex-direction: column; gap: 14px; }
+.fm-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fm-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+@media (max-width: 760px) {
+  .fm-detail-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- Breadcrumbs (ordered list version) ---------- */
+.fm-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fm-breadcrumb li {
+  padding: 0;
+  border: none;
+  font-size: inherit;
+  display: inline-flex;
+  align-items: center;
+}
+.fm-breadcrumb li + li::before {
+  content: "/";
+  margin: 0 8px;
+  opacity: 0.55;
+}
+.fm-breadcrumb [aria-current="page"] { color: var(--fm-text); font-weight: 600; }
+
+/* ---------- Tables ---------- */
+.fm-table-scroll { overflow-x: auto; }
+.fm-table-scroll table { min-width: 560px; }
+.fm-table-card tbody tr { transition: background 0.12s ease; }
+.fm-table-card tbody tr:hover { background: rgba(201, 160, 106, 0.08); }
+.fm-total-row td {
+  font-weight: 700;
+  border-top: 1px solid rgba(90, 70, 40, 0.18);
+  border-bottom: none;
+}
+
+/* ---------- Entity cards ---------- */
+.fm-entity-card-foot {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: var(--fm-text-muted);
+}
+
+/* ---------- Expandable "+ New ..." forms ---------- */
+.fm-disclosure { margin-top: 16px; }
+.fm-disclosure > summary {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+}
+.fm-disclosure > summary::-webkit-details-marker { display: none; }
+.fm-disclosure > summary:hover { background: var(--glass-fill-strong); }
+.fm-disclosure[open] > summary { margin-bottom: 14px; }
+
+/* ---------- Documents list ---------- */
+.fm-doc-list { padding: 8px 20px; }
+
+/* ---------- List search and filter bar ---------- */
+.fm-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 18px;
+}
+.fm-list-toolbar input[type="search"],
+.fm-list-toolbar input[type="text"] { flex: 1 1 240px; width: auto; }
+.fm-list-toolbar select { flex: 0 0 auto; width: auto; min-width: 160px; }
+.fm-list-toolbar button { flex: 0 0 auto; }
+.fm-list-toolbar-clear {
+  font-size: 0.85rem;
+  color: var(--fm-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fm-list-toolbar-count {
+  margin-left: auto;
+  font-size: 0.82rem;
+  color: var(--fm-text-muted);
+}
+
+/* ---------- Toasts ("Saved" messages) ---------- */
+.fm-toast-stack {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.fm-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+  max-width: 360px;
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  background: var(--fm-ink-black);
+  color: var(--fm-cream);
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: var(--glass-shadow);
+  animation: fm-toast-in 0.22s ease-out;
+}
+.fm-toast-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex: 0 0 auto;
+  background: rgba(255, 255, 255, 0.16);
+}
+.fm-toast-success .fm-toast-icon { background: var(--fm-success); }
+.fm-toast-error { background: var(--fm-danger); }
+.fm-toast-info .fm-toast-icon { background: var(--fm-olive); }
+@keyframes fm-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fm-toast { animation: none; }
+}
+@media (max-width: 560px) {
+  .fm-toast-stack { left: 12px; right: 12px; bottom: 12px; }
+  .fm-toast { max-width: none; }
+}
+
+/* ---------- Error and not-found pages ---------- */
+.fm-state-page {
+  min-height: 70vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+}
+.fm-state-card {
+  max-width: 460px;
+  text-align: center;
+  padding: 36px 32px;
+}
+.fm-state-code {
+  font-family: var(--font-display);
+  font-size: 3.2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--fm-gold);
+  margin-bottom: 8px;
+}
+.fm-state-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}

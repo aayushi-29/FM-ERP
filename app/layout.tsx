@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import "./globals.css";
 import { GlassCursorEffect } from "./components/glass-cursor-effect";
-import { CommandPalette } from "./components/command-palette";
+import { ToastHost } from "./components/toast-host";
 
 export const metadata: Metadata = {
   title: {
@@ -46,7 +46,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </div>
         <GlassCursorEffect />
         {children}
-        <CommandPalette />
+        <ToastHost />
       </body>
     </html>
   );
