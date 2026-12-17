@@ -10,6 +10,7 @@ import { PolicyGate } from "./policy-gate";
 import { CommandPalette, type PaletteItem } from "./command-palette";
 import { CURRENT_POLICY_VERSION } from "@/lib/legal/policy";
 import { IdleLogout } from "./idle-logout";
+import { ResponsiveTables } from "./responsive-tables";
 import { getIdleTimeoutMs } from "@/lib/auth/idle";
 
 const ROLE_LABEL: Record<SessionUser["role"], string> = {
@@ -120,6 +121,7 @@ export function Shell({ user, children }: { user: SessionUser; children: ReactNo
       {/* 17 Dec 2026: idle sign-out, see lib/auth/idle.ts */}
       <IdleLogout timeoutMs={getIdleTimeoutMs()} />
       <CommandPalette items={paletteItemsForRole(user.role, links)} />
+      <ResponsiveTables />
     </>
   );
 }

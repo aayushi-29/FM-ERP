@@ -2333,3 +2333,74 @@ label { color: var(--fm-text); font-weight: 600; }
 .fm-pager-links a:hover { background: var(--surface-hover, #f3ece0); }
 .fm-pager-current { background: var(--fm-olive-deep, #5b6b3a); color: #fff; font-weight: 600; }
 .fm-pager-off { color: var(--fm-text-muted, #6e6457); opacity: .55; }
+
+/* ---------------------------------------------------------------
+   Phone layout (Dec 2026): one Menu button for the nav, and tables
+   that turn into cards on small screens.
+   --------------------------------------------------------------- */
+.fm-menu-toggle { display: none; }
+
+@media (max-width: 760px) {
+  .fm-shell-nav { border-radius: 22px; }
+  .fm-shell-nav-inner { gap: 10px; }
+  .fm-menu-toggle {
+    display: inline-flex; align-items: center; gap: 8px; order: 2; margin-left: auto;
+    padding: 8px 12px; min-height: 40px; border-radius: 999px;
+    background: var(--surface, #fffdf9); color: var(--fm-text, #2a241d);
+    border: 1px solid var(--line-strong, #d8cab4); font-weight: 600; box-shadow: none;
+  }
+  .fm-menu-icon { display: inline-flex; flex-direction: column; gap: 3px; }
+  .fm-menu-icon span { display: block; width: 16px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .2s, opacity .2s; }
+  .fm-menu-toggle[aria-expanded="true"] .fm-menu-icon span:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+  .fm-menu-toggle[aria-expanded="true"] .fm-menu-icon span:nth-child(2) { opacity: 0; }
+  .fm-menu-toggle[aria-expanded="true"] .fm-menu-icon span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
+  .fm-shell-user { order: 2; }
+  .fm-shell-links { display: none; }
+  .fm-shell-links.is-open {
+    display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+    order: 3; width: 100%; flex-basis: 100%;
+  }
+  .fm-shell-links.is-open a { padding: 12px 14px; border-radius: 12px; font-size: 1rem; }
+  .fm-shell-links.is-open a::after { display: none; }
+  .fm-shell-links.is-open a[aria-current="page"] { background: var(--surface-2, #f8f2e8); }
+  .fm-head-actions { width: 100%; }
+}
+
+@media (max-width: 560px) {
+  .fm-brand span { display: none; }
+  .fm-menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fm-menu-toggle { padding: 10px 12px; }
+}
+
+@media (max-width: 640px) {
+  table.fm-cards-table, table.fm-cards-table tbody, table.fm-cards-table tr, table.fm-cards-table td {
+    display: block; width: 100%;
+  }
+  table.fm-cards-table thead { display: none; }
+  table.fm-cards-table tbody tr {
+    margin: 0 0 12px; padding: 10px 14px; border-radius: 14px;
+    background: var(--surface, #fffdf9); border: 1px solid var(--line, #e6dccd);
+    box-shadow: var(--shadow-1, 0 1px 2px rgba(0,0,0,.05));
+  }
+  table.fm-cards-table tbody td {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 4px 12px;
+    padding: 6px 0; border: none; border-bottom: 1px dashed var(--line, #e6dccd); text-align: right;
+  }
+  table.fm-cards-table tbody td:last-child { border-bottom: none; }
+  table.fm-cards-table tbody td::before {
+    content: attr(data-label); flex: 0 0 38%; text-align: left;
+    font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--fm-text-muted, #6e6457); padding-top: 2px;
+  }
+  table.fm-cards-table tbody td[data-label=""]::before { display: none; }
+  table.fm-cards-table tbody td[data-label=""] { text-align: left; }
+  table.fm-cards-table tbody td[colspan] { justify-content: center; text-align: center; }
+  table.fm-cards-table tbody td[colspan]::before { display: none; }
+  table.fm-cards-table tbody td > * { min-width: 0; }
+  table.fm-cards-table tbody td form, table.fm-cards-table tbody td ul { flex-basis: 100%; text-align: left; }
+  table.fm-cards-table tfoot, table.fm-cards-table tfoot tr { display: block; width: 100%; }
+  table.fm-cards-table tfoot tr { display: flex; justify-content: space-between; padding: 6px 14px; }
+  table.fm-cards-table tfoot td { border: none; padding: 0; }
+  .fm-table-scroll table.fm-cards-table, table.fm-cards-table { min-width: 0; }
+  .fm-table-scroll { overflow-x: visible; }
+}
