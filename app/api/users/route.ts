@@ -43,7 +43,7 @@ export async function GET() {
         email: true,
         name: true,
         role: true,
-        isMainAdmin: true,
+        isRootAdmin: true,
         active: true,
         clientOrgId: true,
         clientOrg: { select: { name: true } },

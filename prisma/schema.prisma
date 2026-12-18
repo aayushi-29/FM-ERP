@@ -42,12 +42,12 @@ model User {
   name                 String
   role                 Role
   active               Boolean   @default(true)
-  // 17 Dec 2026: the main admin (admin@gmail.com for now) is a flag, not a
-  // hard-coded email, so it can move to another Admin later. Only a main
-  // admin manages Admin accounts and permanently removes users; no other
-  // Admin can change, deactivate or delete a main admin. Rules live in
+  // 18 Dec 2026: the one Root admin (admin@gmail.com for now). Nothing in
+  // the app sets or clears this; only the migration and the first seed do.
+  // The Root admin can remove any other account, and nobody, the Root admin
+  // included, can deactivate, demote or delete it. Rules live in
   // lib/users/permissions.ts and are enforced in the /api/users routes.
-  isMainAdmin          Boolean   @default(false)
+  isRootAdmin          Boolean   @default(false)
   // Set when a user with linked history (projects, invoices, audit entries)
   // is deleted: the row stays so that history still names a person, but
   // the account can never sign in again and its email is freed.
@@ -1218,7 +1218,7 @@ model LoginRateLimit {
 }
 
 // 17 Dec 2026: "Forgot password" for Admin and User accounts (never the
-// main admin). Only a SHA-256 of the emailed token is stored, so a copy of
+// Root admin). Only a SHA-256 of the emailed token is stored, so a copy of
 // this table can't be used to reset anyone's password. A token works once
 // and expires after 30 minutes (lib/auth/password-reset.ts).
 model PasswordResetToken {

@@ -68,8 +68,8 @@ describe("POST /api/auth/password", () => {
     state.user = { id: "u1", email: "riya@foodmonk.in", name: "Riya Shah", role: "PROJECT_LEAD" };
   });
 
-  it("lets the main admin change their own password", async () => {
-    state.user = { id: "u1", email: "admin@gmail.com", name: "Admin", role: "ADMIN", isMainAdmin: true };
+  it("lets the Root admin change their own password", async () => {
+    state.user = { id: "u1", email: "admin@gmail.com", name: "Admin", role: "ADMIN", isRootAdmin: true };
     const res = await call({ currentPassword: "old-password-1", newPassword: "mango lassi at 4pm" });
     expect(res.status).toBe(200);
     expect(state.revoked).toEqual(["u1"]);

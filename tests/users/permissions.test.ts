@@ -2,20 +2,20 @@ import { describe, it, expect } from "vitest";
 import type { Role } from "@prisma/client";
 import { canCreateUser, canDeleteUser, canUpdateUser, userCardAbilities } from "@/lib/users/permissions";
 
-const main = { id: "main", role: "ADMIN" as Role, isMainAdmin: true };
-const admin = { id: "adm", role: "ADMIN" as Role, isMainAdmin: false };
-const lead = { id: "lead", role: "PROJECT_LEAD" as Role, isMainAdmin: false };
+const root = { id: "root", role: "ADMIN" as Role, isRootAdmin: true };
+const admin = { id: "adm", role: "ADMIN" as Role, isRootAdmin: false };
+const lead = { id: "lead", role: "PROJECT_LEAD" as Role, isRootAdmin: false };
 
-function target(over: Partial<{ id: string; role: Role; isMainAdmin: boolean; active: boolean; deletedAt: Date | null }> = {}) {
-  return { id: "t", role: "NPD_EXECUTIVE" as Role, isMainAdmin: false, active: true, deletedAt: null, ...over };
+function target(over: Partial<{ id: string; role: Role; isRootAdmin: boolean; active: boolean; deletedAt: Date | null }> = {}) {
+  return { id: "t", role: "NPD_EXECUTIVE" as Role, isRootAdmin: false, active: true, deletedAt: null, ...over };
 }
-const mainTarget = target({ id: "main", role: "ADMIN", isMainAdmin: true });
+const rootTarget = target({ id: "root", role: "ADMIN", isRootAdmin: true });
 const otherAdmin = target({ id: "adm2", role: "ADMIN" });
 
 describe("creating users", () => {
-  it("lets the main admin add every role", () => {
+  it("lets the Root admin add every role", () => {
     for (const r of ["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE", "CLIENT"] as Role[]) {
-      expect(canCreateUser(main, r).ok).toBe(true);
+      expect(canCreateUser(root, r).ok).toBe(true);
     }
   });
   it("lets other Admins add non-Admin roles only", () => {
@@ -28,87 +28,76 @@ describe("creating users", () => {
   });
 });
 
-describe("other Admins and the main admin", () => {
-  it("can't change, demote or deactivate the main admin", () => {
-    expect(canUpdateUser(admin, mainTarget, { active: false }, { mainAdmins: 1 }).ok).toBe(false);
-    expect(canUpdateUser(admin, mainTarget, { role: "CLIENT" }, { mainAdmins: 1 }).ok).toBe(false);
-    expect(canUpdateUser(admin, mainTarget, { name: "x" }, { mainAdmins: 1 }).ok).toBe(false);
-    expect(canUpdateUser(admin, mainTarget, { isMainAdmin: false }, { mainAdmins: 2 }).ok).toBe(false);
+describe("nobody can remove the Root admin", () => {
+  it("other Admins can't change, deactivate, demote or delete it", () => {
+    expect(canUpdateUser(admin, rootTarget, { active: false }).ok).toBe(false);
+    expect(canUpdateUser(admin, rootTarget, { role: "CLIENT" }).ok).toBe(false);
+    expect(canUpdateUser(admin, rootTarget, { name: "x" }).ok).toBe(false);
+    expect(canDeleteUser(admin, rootTarget).ok).toBe(false);
   });
-  it("can't delete the main admin or anyone else", () => {
-    expect(canDeleteUser(admin, mainTarget)).toMatchObject({ ok: false, status: 403 });
-    expect(canDeleteUser(admin, target())).toMatchObject({ ok: false, status: 403 });
+  it("the Root admin can't deactivate, demote or delete itself", () => {
+    expect(canUpdateUser(root, rootTarget, { active: false })).toMatchObject({ ok: false, status: 409 });
+    expect(canUpdateUser(root, rootTarget, { role: "PROJECT_LEAD" })).toMatchObject({ ok: false, status: 409 });
+    expect(canDeleteUser(root, rootTarget)).toMatchObject({ ok: false, status: 409 });
   });
-  it("can't touch other Admins or promote anyone to Admin", () => {
-    expect(canUpdateUser(admin, otherAdmin, { active: false }, { mainAdmins: 1 }).ok).toBe(false);
-    expect(canUpdateUser(admin, target(), { role: "ADMIN" }, { mainAdmins: 1 }).ok).toBe(false);
-    expect(canUpdateUser(admin, target(), { isMainAdmin: true }, { mainAdmins: 1 }).ok).toBe(false);
+  it("the Root admin can still edit its own name", () => {
+    expect(canUpdateUser(root, rootTarget, { name: "Aayushi" }).ok).toBe(true);
   });
-  it("still manage non-Admin accounts", () => {
-    expect(canUpdateUser(admin, target(), { active: false }, { mainAdmins: 1 }).ok).toBe(true);
-    expect(canUpdateUser(admin, target(), { role: "PROJECT_LEAD" }, { mainAdmins: 1 }).ok).toBe(true);
+  it("a second Root admin (never made by the app) is protected too", () => {
+    const other = target({ id: "r2", role: "ADMIN", isRootAdmin: true });
+    expect(canDeleteUser(root, other).ok).toBe(false);
+    expect(canUpdateUser(root, other, { active: false }).ok).toBe(false);
   });
-  it("can't demote themselves", () => {
-    const self = target({ id: "adm", role: "ADMIN" });
-    expect(canUpdateUser(admin, self, { role: "CLIENT" }, { mainAdmins: 1 }).ok).toBe(false);
-    expect(canUpdateUser(admin, self, { active: false }, { mainAdmins: 1 }).ok).toBe(false);
+  it("there is no way to grant or remove Root admin", () => {
+    // The flag isn't part of a change at all; the route's schema is strict
+    // and rejects an isRootAdmin field outright.
+    expect(Object.keys(userCardAbilities(root, otherAdmin)).sort()).toEqual(["canDelete", "canToggleActive"]);
   });
 });
 
-describe("the main admin", () => {
-  it("manages other Admins", () => {
-    expect(canUpdateUser(main, otherAdmin, { active: false }, { mainAdmins: 1 }).ok).toBe(true);
-    expect(canUpdateUser(main, otherAdmin, { role: "PROJECT_LEAD" }, { mainAdmins: 1 }).ok).toBe(true);
-    expect(canUpdateUser(main, target(), { role: "ADMIN" }, { mainAdmins: 1 }).ok).toBe(true);
-    expect(canDeleteUser(main, otherAdmin).ok).toBe(true);
-    expect(canDeleteUser(main, target({ role: "CLIENT" })).ok).toBe(true);
+describe("the Root admin removes anyone else", () => {
+  it("deletes and deactivates every other role, Admins included", () => {
+    for (const r of ["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE", "CLIENT"] as Role[]) {
+      const t = target({ role: r });
+      expect(canDeleteUser(root, t).ok).toBe(true);
+      expect(canUpdateUser(root, t, { active: false }).ok).toBe(true);
+    }
+    expect(canUpdateUser(root, otherAdmin, { role: "PROJECT_LEAD" }).ok).toBe(true);
+    expect(canUpdateUser(root, target(), { role: "ADMIN" }).ok).toBe(true);
   });
-  it("can hand main admin to another active Admin", () => {
-    expect(canUpdateUser(main, otherAdmin, { isMainAdmin: true }, { mainAdmins: 1 }).ok).toBe(true);
-    expect(canUpdateUser(main, target(), { isMainAdmin: true }, { mainAdmins: 1 })).toMatchObject({ ok: false, status: 400 });
-    expect(
-      canUpdateUser(main, target({ id: "x", role: "ADMIN", active: false }), { isMainAdmin: true }, { mainAdmins: 1 }).ok
-    ).toBe(false);
-  });
-  it("can never leave the app without a main admin", () => {
-    expect(canUpdateUser(main, mainTarget, { isMainAdmin: false }, { mainAdmins: 1 })).toMatchObject({
-      ok: false,
-      status: 409,
-    });
-    expect(canUpdateUser(main, mainTarget, { isMainAdmin: false }, { mainAdmins: 2 }).ok).toBe(true);
-  });
-  it("must remove the flag before demoting, deactivating or deleting a main admin", () => {
-    const other = target({ id: "m2", role: "ADMIN", isMainAdmin: true });
-    expect(canUpdateUser(main, other, { role: "CLIENT" }, { mainAdmins: 2 }).ok).toBe(false);
-    expect(canUpdateUser(main, other, { active: false }, { mainAdmins: 2 }).ok).toBe(false);
-    expect(canDeleteUser(main, other)).toMatchObject({ ok: false, status: 409 });
-  });
-  it("can't delete or deactivate their own account", () => {
-    expect(canDeleteUser(main, mainTarget).ok).toBe(false);
-    expect(canUpdateUser(main, mainTarget, { active: false }, { mainAdmins: 2 }).ok).toBe(false);
-  });
-  it("treats deleted accounts as gone", () => {
+  it("gets 404 for an account that's already gone", () => {
     const gone = target({ deletedAt: new Date() });
-    expect(canDeleteUser(main, gone)).toMatchObject({ ok: false, status: 404 });
-    expect(canUpdateUser(main, gone, { active: true }, { mainAdmins: 1 })).toMatchObject({ ok: false, status: 404 });
+    expect(canUpdateUser(root, gone, { active: true })).toMatchObject({ ok: false, status: 404 });
+    expect(canDeleteUser(root, gone)).toMatchObject({ ok: false, status: 404 });
+  });
+});
+
+describe("other Admins", () => {
+  it("can't delete anyone", () => {
+    expect(canDeleteUser(admin, target()).ok).toBe(false);
+    expect(canDeleteUser(admin, otherAdmin).ok).toBe(false);
+  });
+  it("can't change other Admins or make someone an Admin", () => {
+    expect(canUpdateUser(admin, otherAdmin, { active: false }).ok).toBe(false);
+    expect(canUpdateUser(admin, target(), { role: "ADMIN" }).ok).toBe(false);
+  });
+  it("still manage Project Lead, NPD and Client accounts", () => {
+    expect(canUpdateUser(admin, target(), { active: false }).ok).toBe(true);
+    expect(canUpdateUser(admin, target(), { role: "PROJECT_LEAD" }).ok).toBe(true);
+  });
+  it("can't demote or deactivate themselves", () => {
+    const self = target({ id: "adm", role: "ADMIN" });
+    expect(canUpdateUser(admin, self, { role: "CLIENT" }).ok).toBe(false);
+    expect(canUpdateUser(admin, self, { active: false }).ok).toBe(false);
   });
 });
 
 describe("user card buttons", () => {
-  it("shows the main admin everything it can do on another Admin", () => {
-    expect(userCardAbilities(main, otherAdmin)).toEqual({
-      canToggleActive: true,
-      canDelete: true,
-      canGrantMainAdmin: true,
-      canRemoveMainAdmin: false,
-    });
+  it("shows the Root admin Deactivate and Delete on another Admin", () => {
+    expect(userCardAbilities(root, otherAdmin)).toEqual({ canToggleActive: true, canDelete: true });
   });
-  it("shows another Admin nothing on the main admin's card", () => {
-    expect(userCardAbilities(admin, mainTarget)).toEqual({
-      canToggleActive: false,
-      canDelete: false,
-      canGrantMainAdmin: false,
-      canRemoveMainAdmin: false,
-    });
+  it("shows nobody any button on the Root admin's card", () => {
+    expect(userCardAbilities(admin, rootTarget)).toEqual({ canToggleActive: false, canDelete: false });
+    expect(userCardAbilities(root, rootTarget)).toEqual({ canToggleActive: false, canDelete: false });
   });
 });

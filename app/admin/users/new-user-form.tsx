@@ -11,7 +11,7 @@ export function NewUserForm({
   canAddAdmin,
 }: {
   clientOrgs: { id: string; name: string }[];
-  // Only the main admin may add Admins (lib/users/permissions.ts); the
+  // Only the Root admin may add Admins (lib/users/permissions.ts); the
   // server refuses it for anyone else even if the option is forced in.
   canAddAdmin: boolean;
 }) {

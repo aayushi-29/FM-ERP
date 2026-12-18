@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     try {
       const user = await prisma.user.findUnique({
         where: { email },
-        select: { id: true, email: true, name: true, role: true, isMainAdmin: true, active: true, deletedAt: true },
+        select: { id: true, email: true, name: true, role: true, isRootAdmin: true, active: true, deletedAt: true },
       });
 
       if (!user || !user.active || user.deletedAt) {

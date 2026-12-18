@@ -1,4 +1,4 @@
-/* 17 Dec 2026: Audit log categories and the Users page's main admin
+/* 17 Dec 2026: Audit log categories and the Users page's Root admin
    marker. Kept in its own file (imported by those two pages) rather than
    appended to globals.css, which other work on this branch also edits. */
 

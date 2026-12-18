@@ -7,13 +7,13 @@ import { hashResetToken, looksLikeResetToken, newResetToken, resetLink, RESET_TO
 
 describe("account type on the sign-in screen", () => {
   it("maps each account to the choice it must match", () => {
-    expect(accountTypeOf({ role: "ADMIN", isMainAdmin: true })).toBe("root");
-    expect(accountTypeOf({ role: "ADMIN", isMainAdmin: false })).toBe("admin");
+    expect(accountTypeOf({ role: "ADMIN", isRootAdmin: true })).toBe("root");
+    expect(accountTypeOf({ role: "ADMIN", isRootAdmin: false })).toBe("admin");
     for (const role of ["PROJECT_LEAD", "NPD_EXECUTIVE", "CLIENT"] as const) {
-      expect(accountTypeOf({ role, isMainAdmin: false })).toBe("user");
+      expect(accountTypeOf({ role, isRootAdmin: false })).toBe("user");
     }
     // A stray main-admin flag on a non-admin never makes it the root admin.
-    expect(accountTypeOf({ role: "CLIENT", isMainAdmin: true })).toBe("user");
+    expect(accountTypeOf({ role: "CLIENT", isRootAdmin: true })).toBe("user");
   });
 
   it("only knows the three choices", () => {
@@ -22,9 +22,9 @@ describe("account type on the sign-in screen", () => {
   });
 
   it("never lets the root admin reset from outside", () => {
-    expect(canResetPasswordByEmail({ role: "ADMIN", isMainAdmin: true })).toBe(false);
-    expect(canResetPasswordByEmail({ role: "ADMIN", isMainAdmin: false })).toBe(true);
-    expect(canResetPasswordByEmail({ role: "CLIENT", isMainAdmin: false })).toBe(true);
+    expect(canResetPasswordByEmail({ role: "ADMIN", isRootAdmin: true })).toBe(false);
+    expect(canResetPasswordByEmail({ role: "ADMIN", isRootAdmin: false })).toBe(true);
+    expect(canResetPasswordByEmail({ role: "CLIENT", isRootAdmin: false })).toBe(true);
   });
 });
 

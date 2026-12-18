@@ -7,12 +7,12 @@ import { verifyTotp } from "@/lib/auth/totp";
 // authenticator app, or one of ten single-use backup codes.
 //
 // - It is opt-in per admin, from /account/two-step. Nobody is forced into
-//   it, so turning it on can never lock out the main admin by surprise.
+//   it, so turning it on can never lock out the Root admin by surprise.
 // - The app secret is stored encrypted (AES-256-GCM) with the server key
 //   MFA_ENCRYPTION_KEY, so a copy of the database alone can't produce codes.
 //   Without that key set, the setup page says it isn't available.
-// - Recovery, in order: a backup code; the main admin resets another
-//   admin's two-step from the Users page; for the main admin's own account,
+// - Recovery, in order: a backup code; the Root admin resets another
+//   admin's two-step from the Users page; for the Root admin's own account,
 //   someone with database access runs scripts/reset-two-step.ts.
 // - Backup codes are random (about 40 bits each) and stored only as SHA-256
 //   hashes; each works once.
@@ -166,24 +166,24 @@ export async function clearTwoStep(
 
 /**
  * Who may turn off another admin's two-step sign-in (when they've lost
- * their phone and backup codes): only a main admin, never for their own
- * account (they use their own settings) and never for another main admin
+ * their phone and backup codes): only the Root admin, never for their own
+ * account (they use their own settings) and never for another Root admin
  * (that account first hands the main-admin flag over, like every other
- * change to a main admin). A main admin locked out of their own account
+ * change to the Root admin). A Root admin locked out of their own account
  * uses scripts/reset-two-step.ts.
  */
 export function canResetTwoStep(
-  actor: { id: string; role: string; isMainAdmin: boolean },
-  target: { id: string; isMainAdmin: boolean; deletedAt: Date | null }
+  actor: { id: string; role: string; isRootAdmin: boolean },
+  target: { id: string; isRootAdmin: boolean; deletedAt: Date | null }
 ): { ok: true } | { ok: false; status: 403 | 400; error: string } {
-  if (actor.role !== "ADMIN" || !actor.isMainAdmin) {
-    return { ok: false, status: 403, error: "Only the main admin can reset someone's two-step sign-in" };
+  if (actor.role !== "ADMIN" || !actor.isRootAdmin) {
+    return { ok: false, status: 403, error: "Only the Root admin can reset someone's two-step sign-in" };
   }
   if (actor.id === target.id) {
     return { ok: false, status: 400, error: "Turn off your own two-step sign-in from Account security" };
   }
-  if (target.isMainAdmin) {
-    return { ok: false, status: 403, error: "A main admin's two-step sign-in can't be reset from here" };
+  if (target.isRootAdmin) {
+    return { ok: false, status: 403, error: "A Root admin's two-step sign-in can't be reset from here" };
   }
   if (target.deletedAt) return { ok: false, status: 400, error: "This account has been deleted" };
   return { ok: true };

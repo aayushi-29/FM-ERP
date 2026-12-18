@@ -1,7 +1,7 @@
 // Last-resort recovery for two-step sign-in (lib/auth/two-step.ts): turns it
-// off for one account, for when an admin, usually the main admin, has lost
+// off for one account, for when an admin, usually the Root admin, has lost
 // both their authenticator app and their backup codes. Another admin can't
-// do this for a main admin from the Users page, so it needs someone with
+// do this for the Root admin from the Users page, so it needs someone with
 // access to the database settings. It signs the account out everywhere and
 // writes an audit entry. The password is unchanged. Run:
 //   npx tsx scripts/reset-two-step.ts admin@gmail.com

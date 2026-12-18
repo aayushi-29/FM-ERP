@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     // The stored secret couldn't be read (for example MFA_ENCRYPTION_KEY
     // changed). Refuse rather than let anyone in; a backup code still works
     // because it doesn't need the key, and scripts/reset-two-step.ts is the
-    // way back for the main admin.
+    // way back for the Root admin.
     result = { ok: false as const };
   }
 

@@ -100,13 +100,13 @@ describe("two-step sign-in", () => {
     expect(await verifySecondFactor(user, codes[1]!)).toEqual({ ok: true, method: "backup_code" });
   });
 
-  it("lets only a main admin reset another, non-main admin", () => {
-    const main = { id: "m", role: "ADMIN", isMainAdmin: true };
-    const admin = { id: "a", role: "ADMIN", isMainAdmin: false };
-    const target = { id: "t", isMainAdmin: false, deletedAt: null };
+  it("lets only the Root admin reset another Admin's two-step", () => {
+    const main = { id: "m", role: "ADMIN", isRootAdmin: true };
+    const admin = { id: "a", role: "ADMIN", isRootAdmin: false };
+    const target = { id: "t", isRootAdmin: false, deletedAt: null };
     expect(canResetTwoStep(main, target).ok).toBe(true);
     expect(canResetTwoStep(admin, target).ok).toBe(false);
     expect(canResetTwoStep(main, { ...target, id: "m" }).ok).toBe(false);
-    expect(canResetTwoStep(main, { id: "m2", isMainAdmin: true, deletedAt: null }).ok).toBe(false);
+    expect(canResetTwoStep(main, { id: "m2", isRootAdmin: true, deletedAt: null }).ok).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { notify } from "@/lib/ui/toast";
 
-// 17 Dec 2026: shown to the main admin on another admin's card when that
+// 17 Dec 2026: shown to the Root admin on another admin's card when that
 // admin has two-step sign-in on (rules in lib/auth/two-step.ts).
 export function ResetTwoStepButton({ id, name }: { id: string; name: string }) {
   const router = useRouter();

@@ -26,7 +26,7 @@ export function emailConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(env.RESEND_API_KEY?.trim() && env.EMAIL_FROM?.trim());
 }
 
-// Accounts closed by the main admin get an address under .invalid; never
+// Accounts closed by the Root admin get an address under .invalid; never
 // try to mail those, or anything that isn't a plain address.
 export function isMailableAddress(to: string): boolean {
   return /^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(to) && !to.toLowerCase().endsWith(".invalid");

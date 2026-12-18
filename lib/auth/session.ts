@@ -29,7 +29,7 @@ export type SessionUser = {
   name: string;
   role: Role;
   // 17 Dec 2026: see lib/users/permissions.ts.
-  isMainAdmin: boolean;
+  isRootAdmin: boolean;
   clientOrgId: string | null;
   // 12 Nov 2026, "legal-compliance" branch (docs/decisions.md item #19):
   // surfaced here, not gated here — app/components/shell.tsx decides what
@@ -121,7 +121,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
           email: true,
           name: true,
           role: true,
-          isMainAdmin: true,
+          isRootAdmin: true,
           clientOrgId: true,
           active: true,
           deletedAt: true,
@@ -174,7 +174,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     email: user.email,
     name: user.name,
     role: user.role,
-    isMainAdmin: user.isMainAdmin,
+    isRootAdmin: user.isRootAdmin,
     clientOrgId: user.clientOrgId,
     policiesAcceptedAt: user.policiesAcceptedAt,
     policiesVersion: user.policiesVersion,

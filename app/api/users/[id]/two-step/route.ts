@@ -6,7 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { isSameOrigin } from "@/lib/security/origin";
 import { errorResponse } from "@/lib/api/respond";
 
-// 17 Dec 2026: the main admin turns off another admin's two-step sign-in,
+// 17 Dec 2026: the Root admin turns off another admin's two-step sign-in,
 // for an admin who lost both their phone and their backup codes. They sign
 // in with the password and can set two-step up again. All their sessions
 // end, and the reset is in the audit log.
@@ -19,7 +19,7 @@ export async function DELETE(request: Request, props: { params: Promise<{ id: st
     const actor = await requireRole(["ADMIN"]);
     const target = await prisma.user.findUnique({
       where: { id: params.id },
-      select: { id: true, email: true, isMainAdmin: true, deletedAt: true, totpEnabledAt: true },
+      select: { id: true, email: true, isRootAdmin: true, deletedAt: true, totpEnabledAt: true },
     });
     if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
 

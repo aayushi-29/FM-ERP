@@ -4,7 +4,7 @@ import { appUrl, sendEmail, type SendResult } from "@/lib/email/send";
 import { renderEmail } from "@/lib/email/layout";
 
 // 17 Dec 2026: "Forgot password" for Admin and User accounts. The root
-// admin (main admin) has no reset from outside the app; they change their
+// admin (Root admin) has no reset from outside the app; they change their
 // password from the account menu once signed in.
 //
 // The emailed link carries a random token after "#", so it never reaches a
@@ -50,7 +50,7 @@ export async function findUsableToken(token: string, now = new Date()) {
     where: { tokenHash: hashResetToken(token) },
     include: {
       user: {
-        select: { id: true, email: true, name: true, role: true, isMainAdmin: true, active: true, deletedAt: true },
+        select: { id: true, email: true, name: true, role: true, isRootAdmin: true, active: true, deletedAt: true },
       },
     },
   });

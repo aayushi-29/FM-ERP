@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Users" };
 // mistaken for finished UI.
 export default async function AdminUsersPage() {
   const user = await requireRoleOrRedirect(["ADMIN"]);
-  const isMain = user.isMainAdmin;
+  const isRoot = user.isRootAdmin;
 
   const [users, clientOrgs] = await Promise.all([
     prisma.user.findMany({
@@ -27,7 +27,7 @@ export default async function AdminUsersPage() {
         email: true,
         role: true,
         active: true,
-        isMainAdmin: true,
+        isRootAdmin: true,
         deletedAt: true,
         totpEnabledAt: true,
         clientOrg: { select: { name: true } },
@@ -65,11 +65,11 @@ export default async function AdminUsersPage() {
 
       <div className="glass glass-sm glass-card fm-section" style={{ marginBottom: 24, maxWidth: 420 }}>
         <h3>Add a user</h3>
-        <NewUserForm clientOrgs={clientOrgs} canAddAdmin={isMain} />
+        <NewUserForm clientOrgs={clientOrgs} canAddAdmin={isRoot} />
         <p className="fm-main-admin-note">
-          {isMain
-            ? "You're the main admin: you can add and delete users of every role, including other Admins."
-            : "Only the main admin can add or change Admin accounts and delete users."}
+          {isRoot
+            ? "You're the Root admin: you can add and delete users of every role, including other Admins. Nobody can remove the Root admin account."
+            : "Only the Root admin can add or change Admin accounts and delete users."}
         </p>
       </div>
 
@@ -94,7 +94,7 @@ export default async function AdminUsersPage() {
                           <p className="fm-li-meta">{u.email}</p>
                         </div>
                         <span style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                          {u.isMainAdmin ? <span className="fm-badge fm-badge-ink">Main admin</span> : null}
+                          {u.isRootAdmin ? <span className="fm-badge fm-badge-ink">Root admin</span> : null}
                           {u.totpEnabledAt ? <span className="fm-badge">Two-step on</span> : null}
                           <span className={roleBadgeClass[u.role] ?? "fm-badge"}>{u.role}</span>
                         </span>

@@ -13,16 +13,12 @@ export function UserActions({
   active,
   canToggleActive,
   canDelete,
-  canGrantMainAdmin,
-  canRemoveMainAdmin,
 }: {
   id: string;
   name: string;
   active: boolean;
   canToggleActive: boolean;
   canDelete: boolean;
-  canGrantMainAdmin: boolean;
-  canRemoveMainAdmin: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -56,16 +52,6 @@ export function UserActions({
     );
   }
 
-  function setMainAdmin(value: boolean) {
-    const question = value
-      ? `Make ${name} a main admin? They'll be able to add and delete Admins, including you.`
-      : `Remove main admin from ${name}? They stay an Admin.`;
-    if (!confirm(question)) return;
-    return send({ method: "PATCH", body: JSON.stringify({ isMainAdmin: value }) }, () =>
-      value ? `${name} is now a main admin` : `${name} is no longer a main admin`
-    );
-  }
-
   function deleteUser() {
     if (
       !confirm(
@@ -79,7 +65,7 @@ export function UserActions({
     );
   }
 
-  if (!canToggleActive && !canDelete && !canGrantMainAdmin && !canRemoveMainAdmin) return null;
+  if (!canToggleActive && !canDelete) return null;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
@@ -87,16 +73,6 @@ export function UserActions({
         {canToggleActive ? (
           <button type="button" className="fm-btn-ghost" onClick={toggleActive} disabled={pending}>
             {pending ? "…" : active ? "Deactivate" : "Reactivate"}
-          </button>
-        ) : null}
-        {canGrantMainAdmin ? (
-          <button type="button" className="fm-btn-ghost" onClick={() => setMainAdmin(true)} disabled={pending}>
-            Make main admin
-          </button>
-        ) : null}
-        {canRemoveMainAdmin ? (
-          <button type="button" className="fm-btn-ghost" onClick={() => setMainAdmin(false)} disabled={pending}>
-            Remove main admin
           </button>
         ) : null}
         {canDelete ? (

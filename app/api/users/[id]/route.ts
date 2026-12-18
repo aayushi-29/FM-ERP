@@ -13,14 +13,13 @@ import { canDeleteUser, canUpdateUser } from "@/lib/users/permissions";
 const ROLE_VALUES = ["ADMIN", "PROJECT_LEAD", "NPD_EXECUTIVE", "CLIENT"] as const;
 
 // Email and password are deliberately not editable here: nobody changes
-// another person's sign-in details through this route, main admin included.
+// another person's sign-in details through this route, Root admin included.
 const updateUserSchema = z
   .object({
     name: z.string().min(1).max(200).optional(),
     role: z.enum(ROLE_VALUES).optional(),
     active: z.boolean().optional(),
     clientOrgId: z.string().cuid().nullable().optional(),
-    isMainAdmin: z.boolean().optional(),
   })
   .strict();
 
@@ -30,22 +29,22 @@ const TARGET_SELECT = {
   name: true,
   role: true,
   active: true,
-  isMainAdmin: true,
+  isRootAdmin: true,
   deletedAt: true,
   clientOrgId: true,
 } as const;
 
 // Thrown inside a transaction to roll it back when, after the write, the
-// app would be left with no main admin or no active Admin (two Admins
-// acting at once can't both slip past the earlier checks).
+// app would be left with no active Root admin or no active Admin (two
+// Admins acting at once can't both slip past the earlier checks).
 class InvariantError extends Error {}
 
 async function assertInvariants(tx: Prisma.TransactionClient) {
-  const [mainAdmins, activeAdmins] = await Promise.all([
-    tx.user.count({ where: { isMainAdmin: true, role: "ADMIN", active: true, deletedAt: null } }),
+  const [rootAdmins, activeAdmins] = await Promise.all([
+    tx.user.count({ where: { isRootAdmin: true, role: "ADMIN", active: true, deletedAt: null } }),
     tx.user.count({ where: { role: "ADMIN", active: true, deletedAt: null } }),
   ]);
-  if (mainAdmins === 0) throw new InvariantError("There must always be an active main admin");
+  if (rootAdmins === 0) throw new InvariantError("There must always be an active Root admin");
   if (activeAdmins === 0) throw new InvariantError("Can't remove the last active Admin");
 }
 
@@ -65,10 +64,7 @@ export async function PATCH(request: Request, props: { params: Promise<{ id: str
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const mainAdmins = await prisma.user.count({
-      where: { isMainAdmin: true, role: "ADMIN", active: true, deletedAt: null },
-    });
-    const decision = canUpdateUser(actor, target, input, { mainAdmins });
+    const decision = canUpdateUser(actor, target, input);
     if (!decision.ok) {
       return NextResponse.json({ error: decision.error }, { status: decision.status });
     }
@@ -85,7 +81,6 @@ export async function PATCH(request: Request, props: { params: Promise<{ id: str
       role: target.role,
       active: target.active,
       clientOrgId: target.clientOrgId,
-      isMainAdmin: target.isMainAdmin,
     };
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -96,21 +91,15 @@ export async function PATCH(request: Request, props: { params: Promise<{ id: str
           role: input.role,
           active: input.active,
           clientOrgId: input.clientOrgId,
-          isMainAdmin: input.isMainAdmin,
         },
       });
 
       await assertInvariants(tx);
 
-      const mainAdminChanged = input.isMainAdmin !== undefined && input.isMainAdmin !== target.isMainAdmin;
       await logAudit(
         {
           actorId: actor.id,
-          action: mainAdminChanged
-            ? result.isMainAdmin
-              ? "user.main_admin_granted"
-              : "user.main_admin_removed"
-            : "USER_UPDATED",
+          action: "USER_UPDATED",
           targetType: "User",
           targetId: target.id,
           before,
@@ -119,7 +108,6 @@ export async function PATCH(request: Request, props: { params: Promise<{ id: str
             role: result.role,
             active: result.active,
             clientOrgId: result.clientOrgId,
-            isMainAdmin: result.isMainAdmin,
           },
         },
         tx
@@ -142,7 +130,7 @@ export async function PATCH(request: Request, props: { params: Promise<{ id: str
         name: updated.name,
         role: updated.role,
         active: updated.active,
-        isMainAdmin: updated.isMainAdmin,
+        isRootAdmin: updated.isRootAdmin,
       },
     });
   } catch (err) {
@@ -157,7 +145,7 @@ function isForeignKeyBlock(err: unknown): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && (err.code === "P2003" || err.code === "P2014");
 }
 
-// Delete (main admin only, lib/users/permissions.ts).
+// Delete (Root admin only, lib/users/permissions.ts).
 //
 // A user with no history is removed for good. A user whose name is on
 // projects, invoices, approvals or audit entries can't be removed without
@@ -219,7 +207,7 @@ export async function DELETE(request: Request, props: { params: Promise<{ id: st
           data: {
             deletedAt: new Date(),
             active: false,
-            isMainAdmin: false,
+            isRootAdmin: false,
             email: `deleted-${target.id}@deleted.invalid`,
             // Not a bcrypt hash, so verifyPassword always refuses it.
             passwordHash: `!deleted:${randomBytes(16).toString("hex")}`,
