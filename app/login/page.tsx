@@ -12,7 +12,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   // 17 Dec 2026: which kind of account this is. The server checks it
   // against the account, so a wrong pick only gets a "choose X" message.
-  const [accountType, setAccountType] = useState<AccountType | null>(null);
+  // 18 Dec 2026: Root admin is picked when the page opens.
+  const [accountType, setAccountType] = useState<AccountType | null>("root");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
